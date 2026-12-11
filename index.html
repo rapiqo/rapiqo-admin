@@ -874,14 +874,14 @@
         setItem: function (k, v) { memoryStore[k] = String(v); },
         removeItem: function (k) { delete memoryStore[k]; }
       };
-      var supabase = null;
+      var sbClient = null;
       var bootError = null;
       if (!IS_CLONE_URL) {
         bootError = "La URL configurada no es la del clon. La aplicación se niega a arrancar.";
       } else if (typeof window.supabase === "undefined" || !window.supabase || typeof window.supabase.createClient !== "function") {
         bootError = "No se pudo cargar la librería de conexión (Supabase). Revisa tu conexión a internet y recarga la página.";
       } else {
-        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
           auth: { storage: memoryStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
         });
       }
@@ -959,10 +959,10 @@
       }
       function loadOverview() {
         return Promise.all([
-          guard(supabase.from("profiles").select("id, full_name, phone, role, created_at").order("created_at", { ascending: false }), "profiles"),
-          guard(supabase.from("stores").select("id, name, category, cuisine, address, is_active, owner_id, lat, lng, created_at").order("created_at", { ascending: false }), "stores"),
-          guard(supabase.from("orders").select("id, customer_id, driver_id, store_id, status, total_cents, delivery_address, payment_method, created_at, delivery_lat, delivery_lng").order("created_at", { ascending: false }).limit(1000), "orders"),
-          guard(supabase.from("driver_locations").select("driver_id, lat, lng, is_sharing, updated_at").order("updated_at", { ascending: false }), "locations")
+          guard(sbClient.from("profiles").select("id, full_name, phone, role, created_at").order("created_at", { ascending: false }), "profiles"),
+          guard(sbClient.from("stores").select("id, name, category, cuisine, address, is_active, owner_id, lat, lng, created_at").order("created_at", { ascending: false }), "stores"),
+          guard(sbClient.from("orders").select("id, customer_id, driver_id, store_id, status, total_cents, delivery_address, payment_method, created_at, delivery_lat, delivery_lng").order("created_at", { ascending: false }).limit(1000), "orders"),
+          guard(sbClient.from("driver_locations").select("driver_id, lat, lng, is_sharing, updated_at").order("updated_at", { ascending: false }), "locations")
         ]).then(function (r) {
           if (r[0]) state.profiles = r[0];
           if (r[1]) state.stores = r[1];
@@ -971,7 +971,7 @@
         });
       }
       function loadSettings() {
-        return guard(supabase.from("app_settings").select("key, value, created_at, updated_at").order("key", { ascending: true }), "settings")
+        return guard(sbClient.from("app_settings").select("key, value, created_at, updated_at").order("key", { ascending: true }), "settings")
           .then(function (rows) {
             if (!rows) return;
             var map = {};
@@ -980,22 +980,22 @@
             state.settingsRows = rows;
             /* Si falta commission_percent, se crea con el 10% fijado por el dueño. */
             if (map["commission_percent"] == null) {
-              return supabase.from("app_settings").insert({ key: "commission_percent", value: "10" }).then(function (res) {
+              return sbClient.from("app_settings").insert({ key: "commission_percent", value: "10" }).then(function (res) {
                 if (!res.error) { state.settings["commission_percent"] = "10"; }
               });
             }
           });
       }
       function loadCoupons() {
-        return guard(supabase.from("coupons").select("id, code, description, discount_type, discount_value, is_active, valid_from, valid_until, max_uses, used_count, created_at").order("created_at", { ascending: false }), "coupons")
+        return guard(sbClient.from("coupons").select("id, code, description, discount_type, discount_value, is_active, valid_from, valid_until, max_uses, used_count, created_at").order("created_at", { ascending: false }), "coupons")
           .then(function (rows) { if (rows) state.coupons = rows; });
       }
       function loadTickets() {
-        return guard(supabase.from("support_tickets").select("id, user_id, order_id, subject, message, status, priority, created_at, updated_at").order("created_at", { ascending: false }), "tickets")
+        return guard(sbClient.from("support_tickets").select("id, user_id, order_id, subject, message, status, priority, created_at, updated_at").order("created_at", { ascending: false }), "tickets")
           .then(function (rows) { if (rows) state.tickets = rows; });
       }
       function loadTransactions() {
-        return guard(supabase.from("transactions").select("id, order_id, user_id, type, amount, payment_method, status, created_at").order("created_at", { ascending: false }).limit(500), "transactions")
+        return guard(sbClient.from("transactions").select("id, order_id, user_id, type, amount, payment_method, status, created_at").order("created_at", { ascending: false }).limit(500), "transactions")
           .then(function (rows) { if (rows) state.transactions = rows; });
       }
       function loadAll() {
@@ -1008,8 +1008,8 @@
       function loadLive() {
         /* Sondeo ligero (~15 s): pedidos y ubicaciones para el panel en vivo. */
         return Promise.all([
-          guard(supabase.from("orders").select("id, customer_id, driver_id, store_id, status, total_cents, delivery_address, payment_method, created_at, delivery_lat, delivery_lng").order("created_at", { ascending: false }).limit(1000), "orders"),
-          guard(supabase.from("driver_locations").select("driver_id, lat, lng, is_sharing, updated_at").order("updated_at", { ascending: false }), "locations")
+          guard(sbClient.from("orders").select("id, customer_id, driver_id, store_id, status, total_cents, delivery_address, payment_method, created_at, delivery_lat, delivery_lng").order("created_at", { ascending: false }).limit(1000), "orders"),
+          guard(sbClient.from("driver_locations").select("driver_id, lat, lng, is_sharing, updated_at").order("updated_at", { ascending: false }), "locations")
         ]).then(function (r) {
           if (r[0]) state.orders = r[0];
           if (r[1]) state.driverLocations = r[1];
@@ -1644,7 +1644,7 @@
           "Vas a " + label + " el pedido " + (o ? orderCode(o.id) : "") + " en el clon de pruebas. Esta acción la ejecuta tu sesión de administrador y queda registrada en el clon.",
           status === "delivered" ? "Sí, marcar entregado" : "Sí, cancelar pedido",
           function () {
-            return supabase.from("orders").update({ status: status }).eq("id", orderId).select("id").then(function (res) {
+            return sbClient.from("orders").update({ status: status }).eq("id", orderId).select("id").then(function (res) {
               if (res.error) throw res.error;
               if (!res.data || res.data.length === 0) throw new Error("El clon no devolvió el pedido actualizado: la política de seguridad no permitió el cambio.");
               toast("Pedido " + orderCode(orderId) + " actualizado en el clon.", false);
@@ -1662,7 +1662,7 @@
           toast("El valor de " + key + " debe ser un número.", true);
           return;
         }
-        supabase.from("app_settings").upsert({ key: key, value: value }, { onConflict: "key" }).then(function (res) {
+        sbClient.from("app_settings").upsert({ key: key, value: value }, { onConflict: "key" }).then(function (res) {
           if (res.error) { toast(friendlyError(res.error), true); return; }
           state.settings[key] = value;
           toast("Ajuste «" + key + "» guardado en el clon: " + value, false);
@@ -1685,7 +1685,7 @@
         if (st) {
           var newVal = st.getAttribute("data-on") !== "1";
           st.disabled = true;
-          supabase.from("stores").update({ is_active: newVal }).eq("id", st.getAttribute("data-store-toggle")).then(function (res) {
+          sbClient.from("stores").update({ is_active: newVal }).eq("id", st.getAttribute("data-store-toggle")).then(function (res) {
             st.disabled = false;
             if (res.error) { toast(friendlyError(res.error), true); return; }
             toast(newVal ? "Restaurante activado en el clon." : "Restaurante desactivado en el clon.", false);
@@ -1697,7 +1697,7 @@
         if (ct) {
           var nv = ct.getAttribute("data-on") !== "1";
           ct.disabled = true;
-          supabase.from("coupons").update({ is_active: nv }).eq("id", ct.getAttribute("data-coupon-toggle")).then(function (res) {
+          sbClient.from("coupons").update({ is_active: nv }).eq("id", ct.getAttribute("data-coupon-toggle")).then(function (res) {
             ct.disabled = false;
             if (res.error) { toast(friendlyError(res.error), true); return; }
             toast(nv ? "Cupón activado." : "Cupón desactivado.", false);
@@ -1715,7 +1715,7 @@
             "Se intentará guardar la decisión («" + decision + "») para " + (prof ? nameOf(prof, "el repartidor") : "el repartidor") + " en el clon. Si el clon rechaza la operación, verás su respuesta exacta, sin forzar nada.",
             decision === "aprobado" ? "Sí, aprobar" : "Sí, rechazar",
             function () {
-              return supabase.from("profiles").update({ approval_status: decision }).eq("id", driverId).then(function (res) {
+              return sbClient.from("profiles").update({ approval_status: decision }).eq("id", driverId).then(function (res) {
                 if (res.error) throw res.error;
                 toast("Decisión guardada en el clon.", false);
                 return loadAll();
@@ -1743,7 +1743,7 @@
         if (sel && sel.getAttribute && sel.getAttribute("data-ticket-status")) {
           var id = sel.getAttribute("data-ticket-status");
           var value = sel.value;
-          supabase.from("support_tickets").update({ status: value }).eq("id", id).then(function (res) {
+          sbClient.from("support_tickets").update({ status: value }).eq("id", id).then(function (res) {
             if (res.error) { toast(friendlyError(res.error), true); renderTickets(); return; }
             state.tickets.forEach(function (tk) { if (tk.id === id) tk.status = value; });
             toast("Ticket actualizado: " + ticketStatusEs(value) + ".", false);
@@ -1767,7 +1767,7 @@
           valid_from: el("cpFrom").value || null,
           valid_until: el("cpUntil").value || null
         };
-        supabase.from("coupons").insert(payload).then(function (res) {
+        sbClient.from("coupons").insert(payload).then(function (res) {
           if (res.error) { toast(friendlyError(res.error), true); return; }
           toast("Cupón " + code + " creado en el clon.", false);
           el("couponForm").reset();
@@ -1784,7 +1784,7 @@
         if (msg) { box.hidden = false; box.textContent = msg; } else { box.hidden = true; }
       }
       function fetchMyProfile(userId) {
-        return supabase.from("profiles").select("id, full_name, phone, role, created_at").eq("id", userId).maybeSingle()
+        return sbClient.from("profiles").select("id, full_name, phone, role, created_at").eq("id", userId).maybeSingle()
           .then(function (res) {
             if (res.error) throw res.error;
             return res.data;
@@ -1793,13 +1793,13 @@
       function enterApp(session) {
         return fetchMyProfile(session.user.id).then(function (profile) {
           if (!profile) {
-            return supabase.auth.signOut().then(function () {
+            return sbClient.auth.signOut().then(function () {
               showLogin("Tu cuenta entró, pero el clon no tiene un perfil asociado. Sin perfil no se puede verificar el rol.");
             });
           }
           if (profile.role !== "admin") {
             var rol = profile.role;
-            return supabase.auth.signOut().then(function () {
+            return sbClient.auth.signOut().then(function () {
               showLogin("La cuenta que entró tiene el rol «" + roleEs(rol) + "», no de administrador. Esta aplicación es solo para administradores; la sesión se cerró.");
             });
           }
@@ -1821,12 +1821,12 @@
       }
       el("loginForm").addEventListener("submit", function (e) {
         e.preventDefault();
-        if (!supabase) return;
+        if (!sbClient) return;
         var btn = el("loginBtn");
         btn.disabled = true;
         btn.textContent = "Entrando…";
         el("loginError").hidden = true;
-        supabase.auth.signInWithPassword({
+        sbClient.auth.signInWithPassword({
           email: el("loginEmail").value.trim(),
           password: el("loginPassword").value
         }).then(function (res) {
@@ -1852,8 +1852,8 @@
         });
       });
       el("logoutBtn").addEventListener("click", function () {
-        if (!supabase) return;
-        supabase.auth.signOut().then(function () {
+        if (!sbClient) return;
+        sbClient.auth.signOut().then(function () {
           state.user = null; state.profile = null;
           showLogin(null);
         });
@@ -1869,13 +1869,13 @@
         box.textContent = bootError;
         el("loginBtn").disabled = true;
       } else {
-        supabase.auth.getSession().then(function (res) {
+        sbClient.auth.getSession().then(function (res) {
           var session = res.data && res.data.session;
           if (session) {
             enterApp(session).catch(function () { showLogin(null); });
           }
         });
-        supabase.auth.onAuthStateChange(function (event) {
+        sbClient.auth.onAuthStateChange(function (event) {
           if (event === "SIGNED_OUT") {
             state.user = null; state.profile = null;
             if (el("appView").classList.contains("on")) showLogin(null);
