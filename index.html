@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>RapiQo Administrador Web</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <style>
+      :root {
+        --bg: #000000;
+        --panel: #121212;
+        --panel-2: #1a1a1a;
+        --panel-3: #212121;
+        --line: #2a2a2a;
+        --yellow: #fbbf24;
+        --yellow-dark: #0a0a0a;
+        --text: #ffffff;
+        --muted: #a8a8a8;
+        --muted-2: #6f6f6f;
+        --green: #34d399;
+        --red: #f87171;
+        --orange: #fb923c;
+        --blue: #60a5fa;
+        --radius: 16px;
+        --sidebar-w: 264px;
+        --band-h: 36px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-weight: 500;
+        font-size: 15px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input, select, textarea { font-family: inherit; }
+      button { cursor: pointer; }
+      a { color: var(--yellow); }
+      h1 { font-size: 26px; font-weight: 900; margin: 0 0 4px; letter-spacing: -0.01em; }
+      h2 { font-size: 18px; font-weight: 800; margin: 0 0 6px; }
+      h3 { font-size: 15px; font-weight: 800; margin: 0 0 4px; }
+      p { margin: 0; }
+      .muted { color: var(--muted); }
+      .small { font-size: 13px; }
+      .tiny { font-size: 12px; }
+
+      /* ---------- Banda de entorno de prueba ---------- */
+      #band {
+        position: fixed; top: 0; left: 0; right: 0; height: var(--band-h); z-index: 1200;
+        background: var(--yellow); color: #111;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        font-weight: 800; font-size: 12.5px; letter-spacing: 0.02em; text-align: center;
+        padding: 0 12px;
+      }
+
+      /* ---------- Botones y controles ---------- */
+      .btn {
+        min-height: 40px; padding: 8px 16px; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--panel-3); color: var(--text);
+        font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px;
+        justify-content: center; transition: background 0.15s, border-color 0.15s;
+      }
+      .btn:hover { background: #2b2b2b; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn-yellow { background: var(--yellow); border-color: var(--yellow); color: var(--yellow-dark); }
+      .btn-yellow:hover { background: #fcd34d; border-color: #fcd34d; }
+      .btn-danger { background: transparent; border-color: #7f1d1d; color: var(--red); }
+      .btn-danger:hover { background: #2a0f0f; }
+      .btn-sm { min-height: 36px; padding: 5px 12px; font-size: 13px; border-radius: 8px; }
+      .field { display: flex; flex-direction: column; gap: 6px; }
+      .field label { font-size: 13px; font-weight: 700; color: var(--muted); }
+      .field input, .field select, .field textarea, .inline-input {
+        min-height: 42px; padding: 9px 12px; border-radius: 10px;
+        border: 1px solid var(--line); background: #0d0d0d; color: var(--text);
+        font-size: 14.5px; width: 100%;
+      }
+      .field input:focus, .field select:focus, .field textarea:focus, .inline-input:focus {
+        outline: 2px solid var(--yellow); outline-offset: 0; border-color: var(--yellow);
+      }
+
+      /* ---------- Login ---------- */
+      #loginView {
+        min-height: 100vh; padding: calc(var(--band-h) + 40px) 20px 40px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .login-card {
+        width: 100%; max-width: 430px; background: var(--panel);
+        border: 1px solid var(--line); border-radius: 20px; padding: 34px 32px;
+      }
+      .brand-mark {
+        display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px;
+      }
+      .brand-badge {
+        width: 44px; height: 44px; border-radius: 12px; background: var(--yellow);
+        color: #111; font-weight: 900; font-size: 22px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .brand-name { font-size: 24px; font-weight: 900; line-height: 1.05; }
+      .brand-sub { font-size: 13px; color: var(--muted); font-weight: 700; }
+      .login-form { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+      .form-error {
+        background: #2a0f0f; border: 1px solid #7f1d1d; color: #fecaca;
+        border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-weight: 600;
+      }
+      .login-note {
+        margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px;
+        color: var(--muted); font-size: 13px;
+      }
+
+      /* ---------- Layout de la app ---------- */
+      #appView { display: none; }
+      #appView.on { display: block; }
+      #sidebar {
+        position: fixed; top: var(--band-h); left: 0; bottom: 0; width: var(--sidebar-w);
+        background: #0b0b0b; border-right: 1px solid var(--line);
+        display: flex; flex-direction: column; z-index: 900;
+      }
+      .side-brand { padding: 20px 20px 14px; border-bottom: 1px solid var(--line); }
+      .side-nav { flex: 1; overflow-y: auto; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+      .side-group { font-size: 11.5px; font-weight: 800; color: var(--muted-2); padding: 14px 10px 6px; letter-spacing: 0.06em; }
+      .nav-btn {
+        min-height: 42px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 10px;
+        border: 1px solid transparent; background: transparent; color: var(--text);
+        font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 11px;
+      }
+      .nav-btn svg { flex: 0 0 auto; opacity: 0.85; }
+      .nav-btn:hover { background: var(--panel-2); }
+      .nav-btn.active { background: var(--yellow); color: #111; }
+      .nav-btn.active svg { opacity: 1; }
+      .nav-badge {
+        margin-left: auto; background: #2b2b2b; color: var(--text);
+        border-radius: 999px; font-size: 11.5px; font-weight: 800; padding: 1px 8px;
+      }
+      .nav-btn.active .nav-badge { background: #111; color: var(--yellow); }
+      .side-user { border-top: 1px solid var(--line); padding: 14px 16px; }
+      .side-user .who { font-weight: 800; font-size: 14px; overflow-wrap: anywhere; }
+      main {
+        margin-left: var(--sidebar-w);
+        padding: calc(var(--band-h) + 26px) 30px 60px;
+        max-width: 1560px;
+      }
+      .view { display: none; }
+      .view.on { display: block; }
+      .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+      .view-head .sub { color: var(--muted); font-size: 14px; }
+
+      /* ---------- Tarjetas y rejillas ---------- */
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px;
+      }
+      .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 18px; }
+      .stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+      .stat-card .k { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+      .stat-card .v { font-size: 27px; font-weight: 900; line-height: 1.1; }
+      .stat-card .d { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+      .stat-card .v.yellow { color: var(--yellow); }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .grid-map { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+      .stack { display: flex; flex-direction: column; gap: 18px; }
+
+      /* ---------- Mapa ---------- */
+      #opsMap { height: 480px; border-radius: 12px; overflow: hidden; background: #0d0d0d; z-index: 1; }
+      .leaflet-container { font-family: inherit; }
+      .map-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+      .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+      .dot-live { background: var(--green); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25); }
+      .dot-stale { background: #8a8a8a; }
+      .dot-store { background: var(--yellow); border-radius: 2px; }
+      .dot-order { background: transparent; border: 2px solid var(--yellow); }
+      .map-pop { font-size: 13px; color: #111; min-width: 170px; }
+      .map-pop b { font-size: 14px; }
+      .map-pop .row { display: flex; justify-content: space-between; gap: 10px; }
+
+      /* ---------- Listas y filas ---------- */
+      .row-list { display: flex; flex-direction: column; }
+      .item-row {
+        display: flex; gap: 14px; align-items: flex-start; justify-content: space-between;
+        padding: 13px 2px; border-bottom: 1px solid var(--line);
+      }
+      .item-row:last-child { border-bottom: none; }
+      .item-main { min-width: 0; }
+      .item-title { font-weight: 800; font-size: 14.5px; overflow-wrap: anywhere; }
+      .item-sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+      .item-side { text-align: right; flex: 0 0 auto; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 5px; border-radius: 999px;
+        padding: 2px 10px; font-size: 12px; font-weight: 800; white-space: nowrap;
+        background: #2b2b2b; color: var(--text);
+      }
+      .pill-yellow { background: var(--yellow); color: #111; }
+      .pill-green { background: #0d2b1f; color: var(--green); }
+      .pill-red { background: #2a0f0f; color: var(--red); }
+      .pill-orange { background: #2b1a0d; color: var(--orange); }
+      .pill-blue { background: #0d1f2b; color: var(--blue); }
+      .pill-gray { background: #232323; color: var(--muted); }
+      .empty {
+        border: 1px dashed #333; border-radius: 12px; padding: 22px 16px;
+        text-align: center; color: var(--muted); font-size: 14px;
+      }
+      .section-error {
+        background: #2a0f0f; border: 1px solid #7f1d1d; color: #fecaca;
+        border-radius: 12px; padding: 12px 14px; font-size: 13.5px; font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+
+      /* ---------- Tablas de escritorio ---------- */
+      .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+      table { border-collapse: collapse; width: 100%; min-width: 640px; }
+      th, td { padding: 12px 14px; text-align: left; font-size: 14px; vertical-align: top; }
+      th { font-size: 12.5px; color: var(--muted); font-weight: 800; border-bottom: 1px solid var(--line); background: #0d0d0d; white-space: nowrap; }
+      tr + tr td { border-top: 1px solid #1e1e1e; }
+      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .mono { font-variant-numeric: tabular-nums; }
+
+      /* ---------- Filtros ---------- */
+      .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+      .chip {
+        min-height: 38px; padding: 6px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+        border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+      }
+      .chip:hover { background: #2b2b2b; }
+      .chip.active { background: var(--yellow); border-color: var(--yellow); color: #111; }
+
+      /* ---------- Interruptor ---------- */
+      .switch {
+        min-height: 36px; min-width: 86px; border-radius: 999px; padding: 5px 12px;
+        font-size: 12.5px; font-weight: 800; border: 1px solid var(--line);
+        background: #232323; color: var(--muted);
+      }
+      .switch.on { background: var(--yellow); border-color: var(--yellow); color: #111; }
+
+      /* ---------- Formularios en tarjeta ---------- */
+      .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .setting-row {
+        display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 14px; align-items: end;
+        padding: 14px 0; border-bottom: 1px solid var(--line);
+      }
+      .setting-row:last-child { border-bottom: none; }
+      .setting-row .desc { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+      /* ---------- Modal y toast ---------- */
+      #modalWrap {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 1500;
+        display: none; align-items: center; justify-content: center; padding: 20px;
+      }
+      #modalWrap.on { display: flex; }
+      .modal {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+        max-width: 460px; width: 100%; padding: 24px;
+      }
+      .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+      #toast {
+        position: fixed; right: 22px; bottom: 22px; z-index: 1600; max-width: 420px;
+        background: #1c1c1c; border: 1px solid var(--line); border-left: 4px solid var(--yellow);
+        border-radius: 12px; padding: 13px 16px; font-size: 14px; font-weight: 600;
+        display: none; box-shadow: 0 12px 34px rgba(0,0,0,0.55); overflow-wrap: anywhere;
+      }
+      #toast.on { display: block; }
+      #toast.err { border-left-color: var(--red); }
+
+      .kv { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid #1e1e1e; font-size: 14px; }
+      .kv:last-child { border-bottom: none; }
+      .kv .k { color: var(--muted); font-weight: 600; }
+      .kv .v { font-weight: 800; text-align: right; overflow-wrap: anywhere; }
+      .link-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid #1e1e1e; }
+      .link-row:last-child { border-bottom: none; }
+      ol.steps { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+      ol.steps li { margin-bottom: 7px; }
+      ol.steps b { color: var(--text); }
+      .chart-box { width: 100%; }
+      .spin {
+        width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto;
+        border: 3px solid #333; border-top-color: var(--yellow);
+        animation: rot 0.8s linear infinite; display: inline-block;
+      }
+      @keyframes rot { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+      /* ---------- Pantallas menores: la barra lateral se repliega arriba ---------- */
+      @media (max-width: 1180px) {
+        .stats-grid { grid-template-columns: repeat(3, 1fr); }
+        .grid-map { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: 1fr 1fr; }
+      }
+      @media (max-width: 860px) {
+        :root { --sidebar-w: 0px; }
+        #sidebar {
+          position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--line);
+          margin-top: var(--band-h);
+        }
+        .side-nav { flex-direction: row; flex-wrap: wrap; overflow: visible; }
+        .side-group { width: 100%; }
+        .nav-btn { width: auto; }
+        main { margin-left: 0; padding: 22px 16px 50px; }
+        .stats-grid { grid-template-columns: 1fr 1fr; }
+        .grid-2, .form-grid { grid-template-columns: 1fr; }
+        #opsMap { height: 340px; }
+        .setting-row { grid-template-columns: 1fr; align-items: stretch; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="band">PRUEBA · Demostración conectada solo al clon «RapiQoRestore Test» — producción NO está conectada</div>
+
+    <!-- ================= LOGIN ================= -->
+    <div id="loginView">
+      <div class="login-card">
+        <div class="brand-mark">
+          <div class="brand-badge">R</div>
+          <div>
+            <div class="brand-name">RapiQo</div>
+            <div class="brand-sub">ADMINISTRADOR · PANEL WEB</div>
+          </div>
+        </div>
+        <p class="muted" style="font-size:14px">
+          Acceso privado para administrar la operación de RapiQo: pedidos, restaurantes,
+          repartidores, comisiones, pagos, cupones y soporte.
+        </p>
+        <form class="login-form" id="loginForm" autocomplete="on">
+          <div class="field">
+            <label for="loginEmail">Correo del administrador</label>
+            <input id="loginEmail" type="email" required autocomplete="username" placeholder="admin.prueba@rapiqo.test" />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Contraseña</label>
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Tu contraseña" />
+          </div>
+          <div class="form-error" id="loginError" hidden></div>
+          <button class="btn btn-yellow" type="submit" id="loginBtn" style="min-height:48px;font-size:15.5px">
+            Entrar al panel
+          </button>
+        </form>
+        <div class="login-note">
+          <p><b style="color:var(--text)">Solo rol administrador.</b> Esta pantalla no tiene registro:
+            si la cuenta que entra tiene otro rol (cliente, restaurante o repartidor), el acceso se
+            rechaza y la sesión se cierra.</p>
+          <p style="margin-top:8px">Los datos que verás son los del <b style="color:var(--text)">clon de pruebas</b>
+            «RapiQoRestore Test», el mismo backend de las cuatro aplicaciones. Nada de producción.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= APP ================= -->
+    <div id="appView">
+      <aside id="sidebar">
+        <div class="side-brand">
+          <div class="brand-mark" style="margin-bottom:0">
+            <div class="brand-badge" style="width:38px;height:38px;font-size:19px;border-radius:10px">R</div>
+            <div>
+              <div class="brand-name" style="font-size:20px">RapiQo</div>
+              <div class="brand-sub">ADMINISTRADOR</div>
+            </div>
+          </div>
+        </div>
+        <nav class="side-nav" id="sideNav" aria-label="Secciones del administrador">
+          <div class="side-group">OPERACIÓN</div>
+          <button class="nav-btn active" data-view="panel">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            Panel en vivo
+          </button>
+          <button class="nav-btn" data-view="pedidos">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg>
+            Pedidos
+            <span class="nav-badge" id="badgeOrders" hidden>0</span>
+          </button>
+          <div class="side-group">ECOSISTEMA</div>
+          <button class="nav-btn" data-view="restaurantes">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v11h16V10"/><path d="M3 6l1.5-3h15L21 6c0 2-1.6 3.5-3.5 3.5C15.8 9.5 14.5 8.4 14 7c-.5 1.4-1.8 2.5-3.5 2.5S7.5 8.4 7 7C6.5 8.4 5.2 9.5 3.5 9.5"/></svg>
+            Restaurantes
+          </button>
+          <button class="nav-btn" data-view="repartidores">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l3.5-8H14l4 8"/><path d="M9.5 9L8 5H5.5"/></svg>
+            Repartidores
+            <span class="nav-badge" id="badgeDrivers" hidden>0</span>
+          </button>
+          <button class="nav-btn" data-view="clientes">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6.5M17.5 15.4c2 .6 3.4 2.1 4 4.6"/></svg>
+            Clientes
+          </button>
+          <div class="side-group">DINERO</div>
+          <button class="nav-btn" data-view="comisiones">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>
+            Comisiones
+          </button>
+          <button class="nav-btn" data-view="pagos">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5h.01M18 14.5h.01"/></svg>
+            Pagos a repartidores
+          </button>
+          <button class="nav-btn" data-view="modelo">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+            Modelo de reparto
+          </button>
+          <button class="nav-btn" data-view="reportes">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+            Reportes
+          </button>
+          <button class="nav-btn" data-view="cupones">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg>
+            Cupones
+          </button>
+          <div class="side-group">AYUDA Y AJUSTES</div>
+          <button class="nav-btn" data-view="soporte">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 0-9 9"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>
+            Soporte
+            <span class="nav-badge" id="badgeTickets" hidden>0</span>
+          </button>
+          <button class="nav-btn" data-view="config">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.35.95A7 7 0 0 0 14.1 5.1L13.7 2.6h-3.4L9.9 5.1a7 7 0 0 0-2.41 1.44l-2.35-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.35-.95a7 7 0 0 0 2.41 1.44l.4 2.5h3.4l.4-2.5a7 7 0 0 0 2.41-1.44l2.35.95 2-3.46-2-1.55c.1-.45.14-.92.14-1.4z"/></svg>
+            Configuración
+          </button>
+        </nav>
+        <div class="side-user">
+          <div class="who" id="adminName">Administrador</div>
+          <div class="item-sub" id="adminEmail">—</div>
+          <button class="btn btn-sm" id="logoutBtn" style="margin-top:10px;width:100%">Cerrar sesión</button>
+        </div>
+      </aside>
+
+      <main id="mainCol">
+        <!-- ========== PANEL EN VIVO ========== -->
+        <section class="view on" id="view-panel">
+          <div class="view-head">
+            <div>
+              <h1>Panel en vivo</h1>
+              <p class="sub">La operación de RapiQo en Queens, leída del clon en este momento.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="small muted" id="lastUpdate">Sin datos todavía</span>
+              <button class="btn btn-sm" id="refreshBtn">Actualizar ahora</button>
+            </div>
+          </div>
+          <div id="panelError"></div>
+          <div class="stats-grid" id="statsGrid"></div>
+          <div class="grid-map">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+                <h2>Mapa de operaciones</h2>
+                <span class="small muted" id="mapStatus">Cargando ubicaciones…</span>
+              </div>
+              <div id="opsMap" style="margin-top:12px"></div>
+              <div class="map-legend">
+                <span><span class="dot dot-live"></span>Repartidor en vivo (≤ 2 min)</span>
+                <span><span class="dot dot-stale"></span>Ubicación antigua</span>
+                <span><span class="dot dot-store"></span>Restaurante</span>
+                <span><span class="dot dot-order"></span>Entrega de pedido en curso</span>
+              </div>
+            </div>
+            <div class="stack">
+              <div class="card">
+                <h2>Pedidos en curso</h2>
+                <p class="small muted" style="margin-bottom:8px">Pendientes, aceptados, en preparación, listos y recogidos.</p>
+                <div class="row-list" id="activeOrdersList"></div>
+              </div>
+              <div class="card">
+                <h2>Repartidores ahora</h2>
+                <div class="row-list" id="driversNowList" style="margin-top:6px"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:18px">
+            <div class="card">
+              <h2>Ventas de los últimos 7 días</h2>
+              <p class="small muted" style="margin-bottom:10px">Solo pedidos entregados, según el clon.</p>
+              <div class="chart-box" id="miniChart"></div>
+            </div>
+            <div class="card">
+              <h2>Menú de gestión</h2>
+              <p class="small muted" style="margin-bottom:12px">Accesos directos a cada área del negocio.</p>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="quickLinks"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== PEDIDOS ========== -->
+        <section class="view" id="view-pedidos">
+          <div class="view-head">
+            <div>
+              <h1>Pedidos</h1>
+              <p class="sub">Todos los pedidos del clon, del más reciente al más antiguo.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="ordersError"></div>
+          <div class="chips" id="orderFilters"></div>
+          <div class="stack" id="ordersList" style="gap:12px"></div>
+        </section>
+
+        <!-- ========== RESTAURANTES ========== -->
+        <section class="view" id="view-restaurantes">
+          <div class="view-head">
+            <div>
+              <h1>Restaurantes</h1>
+              <p class="sub">Tiendas registradas en el clon. Puedes activar o desactivar cada una.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="storesError"></div>
+          <div class="stack" id="storesList" style="gap:12px"></div>
+        </section>
+
+        <!-- ========== REPARTIDORES ========== -->
+        <section class="view" id="view-repartidores">
+          <div class="view-head">
+            <div>
+              <h1>Repartidores</h1>
+              <p class="sub">Perfiles con rol repartidor, su estado de turno según su última ubicación y sus entregas.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="driversError"></div>
+          <div class="stack" id="driversList" style="gap:12px"></div>
+        </section>
+
+        <!-- ========== CLIENTES ========== -->
+        <section class="view" id="view-clientes">
+          <div class="view-head">
+            <div>
+              <h1>Clientes</h1>
+              <p class="sub">Perfiles con rol cliente registrados en el clon.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="customersError"></div>
+          <div class="card"><div class="row-list" id="customersList"></div></div>
+        </section>
+
+        <!-- ========== COMISIONES ========== -->
+        <section class="view" id="view-comisiones">
+          <div class="view-head">
+            <div>
+              <h1>Comisiones</h1>
+              <p class="sub">Lo vendido con pedidos entregados, la comisión de RapiQo y lo neto para los restaurantes.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="commError"></div>
+          <div class="chips" id="periodChips"></div>
+          <div class="stats-grid" id="commStats" style="grid-template-columns:repeat(4,1fr)"></div>
+          <h2 style="margin:6px 0 12px">Transacciones registradas</h2>
+          <div id="txError"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Tipo</th><th>Pedido</th><th>Método</th><th>Estado</th><th class="num">Monto</th></tr></thead>
+              <tbody id="txBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ========== PAGOS A REPARTIDORES ========== -->
+        <section class="view" id="view-pagos">
+          <div class="view-head">
+            <div>
+              <h1>Pagos a repartidores</h1>
+              <p class="sub">Totales semanales (semana desde el lunes) sobre los pedidos entregados del clon.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="payError"></div>
+          <div class="card" style="margin-bottom:18px">
+            <h2>Cómo se calcula cada pago</h2>
+            <p class="small muted" style="margin-top:6px">
+              El pago de una entrega es el <b style="color:var(--text)">mayor</b> entre el mínimo por pedido,
+              la base + tarifa por kilómetro, y el piso legal de Nueva York (tarifa mínima por hora × tiempo de viaje).
+              Las propinas son 100% del repartidor y nunca entran en este cálculo.
+              El clon todavía no registra distancia ni tiempo de viaje por pedido, así que por ahora cada entrega
+              muestra el <b style="color:var(--text)">mínimo por pedido</b> y queda marcada como
+              «pago final por calcular al registrar distancia y tiempo».
+            </p>
+          </div>
+          <h2 style="margin-bottom:12px">Totales por semana</h2>
+          <div class="table-wrap" style="margin-bottom:22px">
+            <table>
+              <thead><tr><th>Repartidor</th><th>Semana del</th><th class="num">Entregas</th><th class="num">Total</th><th>Estado</th></tr></thead>
+              <tbody id="payWeekBody"></tbody>
+            </table>
+          </div>
+          <h2 style="margin-bottom:12px">Entregas pagadas (pedidos entregados)</h2>
+          <div class="card"><div class="row-list" id="payDeliveriesList"></div></div>
+        </section>
+
+        <!-- ========== MODELO DE REPARTO ========== -->
+        <section class="view" id="view-modelo">
+          <div class="view-head">
+            <div>
+              <h1>Modelo de reparto</h1>
+              <p class="sub">Los parámetros que dividen cada pedido entre RapiQo, el restaurante y el repartidor. Se guardan en el clon.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="modelError"></div>
+          <div class="card" style="margin-bottom:18px">
+            <h2>La regla vigente</h2>
+            <div style="margin-top:8px">
+              <div class="kv"><span class="k">Comisión de RapiQo sobre el pedido</span><span class="v" id="ruleCommission">—</span></div>
+              <div class="kv"><span class="k">El restaurante se queda con</span><span class="v" id="ruleRestaurant">—</span></div>
+              <div class="kv"><span class="k">Propinas</span><span class="v">100% para el repartidor</span></div>
+              <div class="kv"><span class="k">Pago por entrega</span><span class="v">El mayor entre mínimo, base + $/km y piso legal NY</span></div>
+              <div class="kv"><span class="k">Cargos ocultos</span><span class="v">Ninguno</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Parámetros (app_settings del clon)</h2>
+            <p class="small muted" style="margin-bottom:6px">Edita un valor y pulsa Guardar: se escribe en el clon con tu sesión de administrador y las cuatro apps lo leen de ahí.</p>
+            <div id="repartoSettings"></div>
+          </div>
+        </section>
+
+        <!-- ========== REPORTES ========== -->
+        <section class="view" id="view-reportes">
+          <div class="view-head">
+            <div>
+              <h1>Reportes</h1>
+              <p class="sub">Resumen de ventas y pedidos calculado en vivo desde el clon.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="reportsError"></div>
+          <div class="grid-2">
+            <div class="card">
+              <h2>Ventas · últimos 14 días</h2>
+              <p class="small muted" style="margin-bottom:10px">Pedidos entregados por día.</p>
+              <div class="chart-box" id="salesChart"></div>
+            </div>
+            <div class="card">
+              <h2>Pedidos por estado</h2>
+              <p class="small muted" style="margin-bottom:10px">Todos los pedidos registrados en el clon.</p>
+              <div id="statusChart"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2>Restaurantes con más pedidos</h2>
+            <div class="row-list" id="topStoresList" style="margin-top:6px"></div>
+          </div>
+        </section>
+
+        <!-- ========== CUPONES ========== -->
+        <section class="view" id="view-cupones">
+          <div class="view-head">
+            <div>
+              <h1>Cupones</h1>
+              <p class="sub">Crea cupones de descuento y actívalos o desactívalos. Se guardan en el clon y la app del Cliente los valida.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="couponError"></div>
+          <div class="card" style="margin-bottom:18px">
+            <h2 style="margin-bottom:14px">Crear cupón</h2>
+            <form id="couponForm">
+              <div class="form-grid">
+                <div class="field"><label for="cpCode">Código</label><input id="cpCode" required placeholder="BIENVENIDA10" maxlength="40" /></div>
+                <div class="field"><label for="cpType">Tipo de descuento</label>
+                  <select id="cpType"><option value="percent">Porcentaje (%)</option><option value="fixed">Monto fijo ($)</option></select>
+                </div>
+                <div class="field"><label for="cpValue">Valor</label><input id="cpValue" required type="number" min="0" step="0.01" placeholder="10" /></div>
+                <div class="field"><label for="cpDesc">Descripción (opcional)</label><input id="cpDesc" placeholder="10% en tu primer pedido" maxlength="120" /></div>
+                <div class="field"><label for="cpFrom">Válido desde (opcional)</label><input id="cpFrom" type="date" /></div>
+                <div class="field"><label for="cpUntil">Válido hasta (opcional)</label><input id="cpUntil" type="date" /></div>
+              </div>
+              <button class="btn btn-yellow" type="submit" style="margin-top:16px">Crear cupón</button>
+            </form>
+          </div>
+          <div class="stack" id="couponsList" style="gap:12px"></div>
+        </section>
+
+        <!-- ========== SOPORTE ========== -->
+        <section class="view" id="view-soporte">
+          <div class="view-head">
+            <div>
+              <h1>Soporte</h1>
+              <p class="sub">Tickets creados desde las aplicaciones. Puedes cambiar su estado; el clon no guarda una columna de respuesta escrita del administrador.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div id="ticketError"></div>
+          <div class="chips" id="ticketFilters"></div>
+          <div class="stack" id="ticketsList" style="gap:12px"></div>
+        </section>
+
+        <!-- ========== CONFIGURACIÓN ========== -->
+        <section class="view" id="view-config">
+          <div class="view-head">
+            <div>
+              <h1>Configuración</h1>
+              <p class="sub">Conexión, ajustes generales del clon y acceso a las cuatro aplicaciones.</p>
+            </div>
+            <button class="btn btn-sm" data-refresh>Actualizar</button>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <h2>Conexión de esta demostración</h2>
+              <div style="margin-top:8px">
+                <div class="kv"><span class="k">Backend</span><span class="v">Clon «RapiQoRestore Test»</span></div>
+                <div class="kv"><span class="k">Proyecto (ref)</span><span class="v mono" id="cfgRef">—</span></div>
+                <div class="kv"><span class="k">URL</span><span class="v mono" id="cfgUrl" style="font-size:12.5px">—</span></div>
+                <div class="kv"><span class="k">Clave en el navegador</span><span class="v">Solo publishable (pública)</span></div>
+                <div class="kv"><span class="k">Guarda anti-producción</span><span class="v" id="cfgGuard">—</span></div>
+                <div class="kv"><span class="k">Producción</span><span class="v">No conectada</span></div>
+              </div>
+              <p class="small muted" style="margin-top:12px">
+                La clave service_role nunca entra en esta página. Si la URL configurada no fuera la del clon,
+                la aplicación se negaría a arrancar.
+              </p>
+            </div>
+            <div class="card">
+              <h2>Las cuatro aplicaciones web</h2>
+              <p class="small muted" style="margin-bottom:6px">Las direcciones aprobadas por el dueño, todas con HTTPS y el mismo backend (el clon en esta etapa de demostración).</p>
+              <div class="link-row"><div><div class="item-title">RapiQo Cliente</div><div class="item-sub mono">app.rapiqo.app</div></div><a class="btn btn-sm" href="https://app.rapiqo.app" target="_blank" rel="noopener">Abrir</a></div>
+              <div class="link-row"><div><div class="item-title">RapiQo Restaurante</div><div class="item-sub mono">restaurante.rapiqo.app</div></div><a class="btn btn-sm" href="https://restaurante.rapiqo.app" target="_blank" rel="noopener">Abrir</a></div>
+              <div class="link-row"><div><div class="item-title">RapiQo Repartidor</div><div class="item-sub mono">repartidor.rapiqo.app</div></div><a class="btn btn-sm" href="https://repartidor.rapiqo.app" target="_blank" rel="noopener">Abrir</a></div>
+              <div class="link-row"><div><div class="item-title">RapiQo Administrador</div><div class="item-sub mono">admin.rapiqo.app · esta aplicación</div></div><span class="pill pill-yellow">Estás aquí</span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2>Todos los ajustes (app_settings)</h2>
+            <p class="small muted" style="margin-bottom:6px">Clave y valor tal como están guardados en el clon.</p>
+            <div id="allSettings"></div>
+          </div>
+          <div class="card" style="margin-top:18px">
+            <h2>GitHub: cómo conectar tu cuenta de forma segura</h2>
+            <p class="small muted">Para publicar estas aplicaciones desde tu propio GitHub, sigue este procedimiento. Nunca envíes contraseñas ni tokens por mensajes: ni a Muse ni a nadie.</p>
+            <ol class="steps">
+              <li><b>Entra tú mismo</b> a github.com desde tu navegador (Chrome o Edge) con tu usuario y tu contraseña. Muse no necesita verlos.</li>
+              <li><b>Activa la verificación en dos pasos</b> (Settings → Password and authentication → Two-factor authentication) con una app de autenticación.</li>
+              <li>Cuando una herramienta pida acceso, usa siempre el botón oficial <b>«Sign in with GitHub»</b> o el <b>código de dispositivo</b> que GitHub muestra en su propia página: tú lo escribes en github.com, nunca en un chat.</li>
+              <li>Si algún servicio pide un token, créalo en <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>, con acceso solo al repositorio de RapiQo y fecha de vencimiento corta, y pégalo <b>solo en la pantalla segura de ese servicio</b>, jamás en un mensaje.</li>
+              <li>Revisa de vez en cuando <b>Settings → Sessions / Applications</b> y revoca cualquier acceso que no reconozcas.</li>
+            </ol>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ================= MODAL ================= -->
+    <div id="modalWrap" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h2 id="modalTitle">Confirmar</h2>
+        <p class="muted" id="modalBody" style="margin-top:8px;font-size:14.5px"></p>
+        <div class="form-error" id="modalError" hidden style="margin-top:12px"></div>
+        <div class="modal-actions">
+          <button class="btn" id="modalCancel">Volver</button>
+          <button class="btn btn-yellow" id="modalConfirm">Confirmar</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast" role="status"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+    <script>
+      "use strict";
+      /* ==================================================================
+         RapiQo Administrador Web — panel de escritorio.
+         Se conecta EXCLUSIVAMENTE al clon «RapiQoRestore Test» con la
+         clave pública (publishable). La service_role nunca está aquí.
+         Guarda dura: si la URL no es la del clon, la app no arranca.
+         ================================================================== */
+      var CLONE_PROJECT_REF = "otsptlncymxcrjxigobx";
+      var SUPABASE_URL = "https://otsptlncymxcrjxigobx.supabase.co";
+      var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_syUFmt498dde2OouQ3-9Ag_gJcoNCQq";
+      var IS_CLONE_URL = SUPABASE_URL === "https://" + CLONE_PROJECT_REF + ".supabase.co";
+
+      /* ---------- Utilidades de formato (mismas reglas que el ecosistema) ---------- */
+      function money(cents) { return "$" + (cents / 100).toFixed(2); }
+      function moneyDollars(n) { return "$" + Number(n).toFixed(2); }
+      function fmtDateTime(iso) {
+        if (!iso) return "—";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
+      }
+      function fmtTime(iso) {
+        if (!iso) return "—";
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "—";
+        return d.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
+      }
+      function ageLabel(iso, now) {
+        var t = new Date(iso).getTime();
+        if (isNaN(t)) return "sin hora";
+        var secs = Math.max(0, Math.round((now - t) / 1000));
+        if (secs < 60) return "hace " + secs + " s";
+        var mins = Math.floor(secs / 60);
+        if (mins < 60) return "hace " + mins + " min";
+        var hours = Math.floor(mins / 60);
+        if (hours < 24) return "hace " + hours + " h";
+        return "hace " + Math.floor(hours / 24) + " d";
+      }
+      function isLiveLocation(loc, now) {
+        if (!loc || loc.is_sharing !== true) return false;
+        var t = new Date(loc.updated_at).getTime();
+        if (isNaN(t)) return false;
+        return now - t <= 2 * 60 * 1000;
+      }
+      var ORDER_STATUS_ES = { pending: "Pendiente", accepted: "Aceptado", preparing: "En preparación", ready: "Listo", picked_up: "Recogido", delivered: "Entregado", cancelled: "Cancelado" };
+      function orderStatusEs(s) { return s ? (ORDER_STATUS_ES[s] || s) : "Sin estado"; }
+      var ROLE_ES = { customer: "Cliente", driver: "Repartidor", merchant: "Restaurante", admin: "Administrador" };
+      function roleEs(r) { return ROLE_ES[r] || r; }
+      var TICKET_STATUS_ES = { open: "Abierto", abierto: "Abierto", in_progress: "En proceso", en_proceso: "En proceso", resolved: "Resuelto", resuelto: "Resuelto", closed: "Cerrado", cerrado: "Cerrado" };
+      function ticketStatusEs(s) { return s ? (TICKET_STATUS_ES[s] || s) : "Abierto"; }
+      function dayKeyLocal(iso) {
+        var d = new Date(iso);
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+      function dayLabel(key) {
+        var parts = key.split("-").map(Number);
+        var date = new Date(parts[0], parts[1] - 1, parts[2]);
+        var today = new Date();
+        if (key === dayKeyLocal(today.toISOString())) return "Hoy";
+        var yest = new Date(today); yest.setDate(today.getDate() - 1);
+        if (key === dayKeyLocal(yest.toISOString())) return "Ayer";
+        return date.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" });
+      }
+      function orderCode(id) { return "RQ-" + String(id).replace(/-/g, "").slice(0, 6).toUpperCase(); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function el(id) { return document.getElementById(id); }
+      function shortId(id) { return id ? String(id).slice(0, 8) + "…" : "—"; }
+
+      var toastTimer = null;
+      function toast(msg, isErr) {
+        var t = el("toast");
+        t.textContent = msg;
+        t.className = isErr ? "on err" : "on";
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.className = ""; }, 5200);
+      }
+      function friendlyError(err) {
+        if (!err) return "Error desconocido.";
+        var msg = err.message || String(err);
+        if (/Invalid login credentials/i.test(msg)) return "Correo o contraseña incorrectos. Revisa los datos e inténtalo de nuevo.";
+        if (/Email not confirmed/i.test(msg)) return "Esta cuenta aún no confirmó su correo en el clon.";
+        if (/permission denied|row-level security|RLS/i.test(msg)) return "El clon rechazó la operación por sus políticas de seguridad (RLS): " + msg;
+        if (/Failed to fetch|NetworkError/i.test(msg)) return "No se pudo contactar el clon. Revisa tu conexión a internet.";
+        return msg;
+      }
+      function sectionError(id, err) {
+        var box = el(id);
+        if (!box) return;
+        if (!err) { box.innerHTML = ""; return; }
+        box.innerHTML = '<div class="section-error" style="margin-bottom:14px">El clon respondió: ' + esc(friendlyError(err)) + "</div>";
+      }
+
+      /* ---------- Cliente Supabase: sesión solo en memoria de esta pestaña ---------- */
+      var memoryStore = {};
+      var memoryStorage = {
+        getItem: function (k) { return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null; },
+        setItem: function (k, v) { memoryStore[k] = String(v); },
+        removeItem: function (k) { delete memoryStore[k]; }
+      };
+      var supabase = null;
+      var bootError = null;
+      if (!IS_CLONE_URL) {
+        bootError = "La URL configurada no es la del clon. La aplicación se niega a arrancar.";
+      } else if (typeof window.supabase === "undefined" || !window.supabase || typeof window.supabase.createClient !== "function") {
+        bootError = "No se pudo cargar la librería de conexión (Supabase). Revisa tu conexión a internet y recarga la página.";
+      } else {
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+          auth: { storage: memoryStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+      }
+
+      /* ---------- Estado ---------- */
+      var state = {
+        user: null,
+        profile: null,
+        profiles: [],
+        stores: [],
+        orders: [],
+        driverLocations: [],
+        settings: {},          // key -> value (texto crudo del clon)
+        coupons: [],
+        tickets: [],
+        transactions: [],
+        errors: {},
+        orderFilter: "all",
+        ticketFilter: "all",
+        period: "7d",
+        pollTimer: null,
+        map: null,
+        mapLayers: null,
+        mapInit: false
+      };
+      var ACTIVE_STATUSES = ["pending", "accepted", "preparing", "ready", "picked_up"];
+      var REPARTO_KEYS = [
+        { key: "commission_percent", label: "Comisión de RapiQo (%)", desc: "Porcentaje del total del pedido que recibe RapiQo. El restaurante se queda con el resto. Fijada por el dueño en 10%.", prefix: "", suffix: "%" },
+        { key: "driver_base_pay", label: "Pago base por entrega ($)", desc: "Monto base que suma el cálculo por distancia de cada entrega.", prefix: "$", suffix: "" },
+        { key: "driver_per_km", label: "Tarifa por kilómetro ($/km)", desc: "Se multiplica por la distancia de la entrega y se suma a la base.", prefix: "$", suffix: "/km" },
+        { key: "driver_min_per_order", label: "Mínimo por pedido entregado ($)", desc: "Ninguna entrega paga menos que esto. Fijado por el dueño en $5.00.", prefix: "$", suffix: "" },
+        { key: "legal_min_hourly", label: "Piso legal NY por hora ($/h)", desc: "Tarifa mínima por hora de repartidores en Nueva York; con el tiempo de viaje forma el piso legal de cada pago.", prefix: "$", suffix: "/h" }
+      ];
+      function settingNum(key) {
+        var raw = state.settings[key];
+        if (raw == null) return null;
+        var n = parseFloat(raw);
+        return isFinite(n) ? n : null;
+      }
+      function repartoSettings() {
+        return {
+          commissionPercent: settingNum("commission_percent"),
+          driverBasePay: settingNum("driver_base_pay"),
+          driverPerKm: settingNum("driver_per_km"),
+          legalMinHourly: settingNum("legal_min_hourly"),
+          driverMinPerOrder: settingNum("driver_min_per_order")
+        };
+      }
+      /* El clon no registra distancia ni tiempo por pedido: toda entrega cae
+         en «pendiente» y muestra el mínimo por pedido configurado. */
+      function computeDeliveryPay() {
+        var s = repartoSettings();
+        return { status: "pendiente", amountDollars: s.driverMinPerOrder };
+      }
+      function profileById(id) {
+        for (var i = 0; i < state.profiles.length; i++) if (state.profiles[i].id === id) return state.profiles[i];
+        return null;
+      }
+      function storeById(id) {
+        for (var i = 0; i < state.stores.length; i++) if (state.stores[i].id === id) return state.stores[i];
+        return null;
+      }
+      function locationByDriver(id) {
+        for (var i = 0; i < state.driverLocations.length; i++) if (state.driverLocations[i].driver_id === id) return state.driverLocations[i];
+        return null;
+      }
+
+      /* ---------- Carga de datos (solo clon, con la sesión del admin) ---------- */
+      function guard(promise, key) {
+        return promise.then(function (res) {
+          if (res.error) { state.errors[key] = res.error; return null; }
+          state.errors[key] = null;
+          return res.data;
+        }, function (err) { state.errors[key] = err; return null; });
+      }
+      function loadOverview() {
+        return Promise.all([
+          guard(supabase.from("profiles").select("id, full_name, phone, role, created_at").order("created_at", { ascending: false }), "profiles"),
+          guard(supabase.from("stores").select("id, name, category, cuisine, address, is_active, owner_id, lat, lng, created_at").order("created_at", { ascending: false }), "stores"),
+          guard(supabase.from("orders").select("id, customer_id, driver_id, store_id, status, total_cents, delivery_address, payment_method, created_at, delivery_lat, delivery_lng").order("created_at", { ascending: false }).limit(1000), "orders"),
+          guard(supabase.from("driver_locations").select("driver_id, lat, lng, is_sharing, updated_at").order("updated_at", { ascending: false }), "locations")
+        ]).then(function (r) {
+          if (r[0]) state.profiles = r[0];
+          if (r[1]) state.stores = r[1];
+          if (r[2]) state.orders = r[2];
+          if (r[3]) state.driverLocations = r[3];
+        });
+      }
+      function loadSettings() {
+        return guard(supabase.from("app_settings").select("key, value, created_at, updated_at").order("key", { ascending: true }), "settings")
+          .then(function (rows) {
+            if (!rows) return;
+            var map = {};
+            rows.forEach(function (r) { map[r.key] = r.value; });
+            state.settings = map;
+            state.settingsRows = rows;
+            /* Si falta commission_percent, se crea con el 10% fijado por el dueño. */
+            if (map["commission_percent"] == null) {
+              return supabase.from("app_settings").insert({ key: "commission_percent", value: "10" }).then(function (res) {
+                if (!res.error) { state.settings["commission_percent"] = "10"; }
+              });
+            }
+          });
+      }
+      function loadCoupons() {
+        return guard(supabase.from("coupons").select("id, code, description, discount_type, discount_value, is_active, valid_from, valid_until, max_uses, used_count, created_at").order("created_at", { ascending: false }), "coupons")
+          .then(function (rows) { if (rows) state.coupons = rows; });
+      }
+      function loadTickets() {
+        return guard(supabase.from("support_tickets").select("id, user_id, order_id, subject, message, status, priority, created_at, updated_at").order("created_at", { ascending: false }), "tickets")
+          .then(function (rows) { if (rows) state.tickets = rows; });
+      }
+      function loadTransactions() {
+        return guard(supabase.from("transactions").select("id, order_id, user_id, type, amount, payment_method, status, created_at").order("created_at", { ascending: false }).limit(500), "transactions")
+          .then(function (rows) { if (rows) state.transactions = rows; });
+      }
+      function loadAll() {
+        return Promise.all([loadOverview(), loadSettings(), loadCoupons(), loadTickets(), loadTransactions()])
+          .then(function () {
+            el("lastUpdate").textContent = "Actualizado " + new Date().toLocaleTimeString("es", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+            renderAll();
+          });
+      }
+      function loadLive() {
+        /* Sondeo ligero (~15 s): pedidos y ubicaciones para el panel en vivo. */
+        return Promise.all([
+          guard(supabase.from("orders").select("id, customer_id, driver_id, store_id, status, total_cents, delivery_address, payment_method, created_at, delivery_lat, delivery_lng").order("created_at", { ascending: false }).limit(1000), "orders"),
+          guard(supabase.from("driver_locations").select("driver_id, lat, lng, is_sharing, updated_at").order("updated_at", { ascending: false }), "locations")
+        ]).then(function (r) {
+          if (r[0]) state.orders = r[0];
+          if (r[1]) state.driverLocations = r[1];
+          el("lastUpdate").textContent = "Actualizado " + new Date().toLocaleTimeString("es", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+          renderPanel();
+          renderBadges();
+        });
+      }
+
+      /* ---------- Derivaciones (mismas reglas que el ecosistema) ---------- */
+      function salesByDay(days) {
+        var result = [], byKey = {}, today = new Date(), i, d, key;
+        for (i = days - 1; i >= 0; i--) {
+          d = new Date(today); d.setDate(today.getDate() - i);
+          key = dayKeyLocal(d.toISOString());
+          var entry = { key: key, totalCents: 0, orders: 0 };
+          byKey[key] = entry; result.push(entry);
+        }
+        state.orders.forEach(function (o) {
+          if (o.status !== "delivered") return;
+          var e = byKey[dayKeyLocal(o.created_at)];
+          if (e) { e.totalCents += o.total_cents || 0; e.orders += 1; }
+        });
+        return result;
+      }
+      function periodFromMs(period) {
+        var now = Date.now();
+        if (period === "today") { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+        if (period === "7d") return now - 7 * 24 * 3600 * 1000;
+        if (period === "30d") return now - 30 * 24 * 3600 * 1000;
+        return 0;
+      }
+      function periodTotals(period) {
+        var fromMs = periodFromMs(period), sold = 0, count = 0;
+        state.orders.forEach(function (o) {
+          if (o.status !== "delivered") return;
+          var t = new Date(o.created_at).getTime();
+          if (isNaN(t) || t < fromMs) return;
+          sold += o.total_cents || 0; count += 1;
+        });
+        var pct = repartoSettings().commissionPercent;
+        var commission = pct == null ? null : Math.round(sold * pct / 100);
+        return { soldCents: sold, commissionCents: commission, netCents: commission == null ? null : sold - commission, deliveredCount: count, pct: pct };
+      }
+      function weekStartKeyLocal(iso) {
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return "sin-fecha";
+        var sinceMonday = (d.getDay() + 6) % 7;
+        d.setDate(d.getDate() - sinceMonday);
+        return dayKeyLocal(d.toISOString());
+      }
+      function weekLabel(key) {
+        if (key === "sin-fecha") return "Sin fecha";
+        var p = key.split("-").map(Number);
+        return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+      }
+      function driverWeeklyTotals() {
+        var map = {}, list = [];
+        state.orders.forEach(function (o) {
+          if (o.status !== "delivered" || !o.driver_id) return;
+          var wk = weekStartKeyLocal(o.created_at);
+          var k = o.driver_id + "|" + wk;
+          if (!map[k]) map[k] = { driverId: o.driver_id, weekKey: wk, deliveries: 0, totalDollars: 0, hasPending: false };
+          var pay = computeDeliveryPay();
+          map[k].deliveries += 1;
+          if (pay.status === "pendiente") map[k].hasPending = true;
+          if (pay.amountDollars == null) map[k].totalDollars = null;
+          else if (map[k].totalDollars != null) map[k].totalDollars += pay.amountDollars;
+        });
+        Object.keys(map).forEach(function (k) { list.push(map[k]); });
+        list.sort(function (a, b) { return a.weekKey === b.weekKey ? b.deliveries - a.deliveries : (a.weekKey < b.weekKey ? 1 : -1); });
+        return list;
+      }
+      function statusPill(status) {
+        var cls = { pending: "pill-orange", accepted: "pill-blue", preparing: "pill-blue", ready: "pill-yellow", picked_up: "pill-blue", delivered: "pill-green", cancelled: "pill-red" }[status] || "pill-gray";
+        return '<span class="pill ' + cls + '">' + esc(orderStatusEs(status)) + "</span>";
+      }
+      function payMethodEs(m) {
+        return { cash: "Efectivo", card: "Tarjeta", online: "En línea", transfer: "Transferencia" }[m] || (m || "—");
+      }
+      function nameOf(profile, fallback) {
+        if (profile && profile.full_name) return profile.full_name;
+        return fallback;
+      }
+
+      /* ---------- Gráficas SVG (dibujadas desde los datos reales del clon) ---------- */
+      function barChartSVG(days, shortLabels) {
+        var max = 0, i;
+        days.forEach(function (d) { if (d.totalCents > max) max = d.totalCents; });
+        var W = 620, H = 216, base = 178, top = 26, plotH = base - top;
+        var slot = W / days.length, bw = Math.min(54, slot * 0.58);
+        var parts = ['<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="Ventas por día">'];
+        parts.push('<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#2a2a2a" stroke-width="1.5"/>');
+        for (i = 0; i < days.length; i++) {
+          var d = days[i];
+          var h = max > 0 ? Math.max(2, Math.round((d.totalCents / max) * plotH)) : 2;
+          var x = Math.round(i * slot + (slot - bw) / 2), y = base - h;
+          var isToday = d.key === dayKeyLocal(new Date().toISOString());
+          parts.push('<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="5" fill="#fbbf24" fill-opacity="' + (isToday ? "1" : "0.45") + '"><title>' + esc(dayLabel(d.key)) + ": " + money(d.totalCents) + " · " + d.orders + " entregados</title></rect>");
+          if (d.totalCents > 0) parts.push('<text x="' + (x + bw / 2) + '" y="' + (y - 7) + '" fill="#ffffff" font-size="12.5" font-weight="800" text-anchor="middle">' + money(d.totalCents) + "</text>");
+          var lbl = shortLabels ? String(Number(d.key.split("-")[2])) : dayLabel(d.key).split(",")[0];
+          parts.push('<text x="' + (x + bw / 2) + '" y="' + (base + 20) + '" fill="#a8a8a8" font-size="11.5" font-weight="600" text-anchor="middle">' + esc(lbl) + "</text>");
+        }
+        parts.push("</svg>");
+        return parts.join("");
+      }
+
+      /* ---------- Mapa de operaciones (CARTO Dark Matter, respaldo OSM) ---------- */
+      function initMap() {
+        if (state.mapInit || typeof window.L === "undefined" || !window.L || typeof window.L.map !== "function") return;
+        var mapEl = el("opsMap");
+        if (!mapEl) return;
+        state.map = L.map("opsMap", { scrollWheelZoom: true }).setView([40.7282, -73.7949], 12);
+        var carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+          subdomains: "abcd", maxZoom: 19
+        });
+        var fellBack = false;
+        carto.on("tileerror", function () {
+          if (fellBack) return;
+          fellBack = true;
+          state.map.removeLayer(carto);
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
+          }).addTo(state.map);
+        });
+        carto.addTo(state.map);
+        state.mapLayers = L.layerGroup().addTo(state.map);
+        state.mapInit = true;
+        updateMap(true);
+      }
+      function popupNode(title, rows) {
+        var div = document.createElement("div");
+        div.className = "map-pop";
+        var b = document.createElement("b");
+        b.textContent = title;
+        div.appendChild(b);
+        rows.forEach(function (r) {
+          var row = document.createElement("div");
+          row.className = "row";
+          var k = document.createElement("span"); k.textContent = r[0];
+          var v = document.createElement("span"); v.textContent = r[1]; v.style.fontWeight = "700";
+          row.appendChild(k); row.appendChild(v);
+          div.appendChild(row);
+        });
+        return div;
+      }
+      function updateMap(fit) {
+        if (!state.mapInit || !state.mapLayers) return;
+        var now = Date.now();
+        state.mapLayers.clearLayers();
+        var points = [];
+        state.driverLocations.forEach(function (loc) {
+          if (loc.lat == null || loc.lng == null) return;
+          var live = isLiveLocation(loc, now);
+          var prof = profileById(loc.driver_id);
+          var marker = L.circleMarker([loc.lat, loc.lng], {
+            radius: 9, color: live ? "#34d399" : "#8a8a8a", weight: 2.5,
+            fillColor: live ? "#34d399" : "#8a8a8a", fillOpacity: 0.85
+          });
+          marker.bindPopup(popupNode(nameOf(prof, "Repartidor " + shortId(loc.driver_id)), [
+            ["Estado", live ? "EN VIVO" : "Ubicación antigua"],
+            ["Compartiendo", loc.is_sharing === true ? "Sí" : "No"],
+            ["Actualizado", ageLabel(loc.updated_at, now)]
+          ]));
+          marker.addTo(state.mapLayers);
+          points.push([loc.lat, loc.lng]);
+        });
+        state.stores.forEach(function (s) {
+          if (s.lat == null || s.lng == null) return;
+          var marker = L.circleMarker([s.lat, s.lng], {
+            radius: 6, color: "#fbbf24", weight: 2, fillColor: "#fbbf24", fillOpacity: 0.9
+          });
+          marker.bindPopup(popupNode(s.name || "Restaurante", [
+            ["Tipo", s.cuisine || s.category || "—"],
+            ["Dirección", s.address || "—"],
+            ["Activo", s.is_active === false ? "No" : "Sí"]
+          ]));
+          marker.addTo(state.mapLayers);
+          points.push([s.lat, s.lng]);
+        });
+        state.orders.forEach(function (o) {
+          if (ACTIVE_STATUSES.indexOf(o.status) === -1) return;
+          if (o.delivery_lat == null || o.delivery_lng == null) return;
+          var marker = L.circleMarker([o.delivery_lat, o.delivery_lng], {
+            radius: 8, color: "#fbbf24", weight: 2.5, fillColor: "#fbbf24", fillOpacity: 0.15
+          });
+          var store = storeById(o.store_id);
+          marker.bindPopup(popupNode("Pedido " + orderCode(o.id), [
+            ["Estado", orderStatusEs(o.status)],
+            ["Restaurante", store ? (store.name || "—") : "—"],
+            ["Total", money(o.total_cents || 0)]
+          ]));
+          marker.addTo(state.mapLayers);
+          points.push([o.delivery_lat, o.delivery_lng]);
+        });
+        var liveCount = state.driverLocations.filter(function (l) { return isLiveLocation(l, now); }).length;
+        el("mapStatus").textContent = state.driverLocations.length === 0
+          ? "Sin ubicaciones de repartidores registradas en el clon."
+          : liveCount + " repartidor(es) en vivo · " + state.driverLocations.length + " ubicación(es) registrada(s).";
+        if (fit && points.length > 0) {
+          try { state.map.fitBounds(points, { padding: [36, 36], maxZoom: 14 }); } catch (e) { /* vista por defecto */ }
+        }
+        setTimeout(function () { if (state.map) state.map.invalidateSize(); }, 60);
+      }
+
+      /* ---------- Render: Panel ---------- */
+      function renderBadges() {
+        var now = Date.now();
+        var active = state.orders.filter(function (o) { return ACTIVE_STATUSES.indexOf(o.status) !== -1; }).length;
+        var live = state.driverLocations.filter(function (l) { return isLiveLocation(l, now); }).length;
+        var openTickets = state.tickets.filter(function (t) { return ["open", "abierto", "in_progress", "en_proceso"].indexOf(t.status || "open") !== -1; }).length;
+        var b1 = el("badgeOrders"), b2 = el("badgeDrivers"), b3 = el("badgeTickets");
+        b1.hidden = active === 0; b1.textContent = active;
+        b2.hidden = live === 0; b2.textContent = live;
+        b3.hidden = openTickets === 0; b3.textContent = openTickets;
+      }
+      function renderPanel() {
+        sectionError("panelError", state.errors.orders || state.errors.profiles || state.errors.stores || state.errors.locations);
+        var now = Date.now();
+        var todayKey = dayKeyLocal(new Date().toISOString());
+        var ordersToday = state.orders.filter(function (o) { return dayKeyLocal(o.created_at) === todayKey; });
+        var salesToday = ordersToday.filter(function (o) { return o.status === "delivered"; }).reduce(function (a, o) { return a + (o.total_cents || 0); }, 0);
+        var active = state.orders.filter(function (o) { return ACTIVE_STATUSES.indexOf(o.status) !== -1; });
+        var live = state.driverLocations.filter(function (l) { return isLiveLocation(l, now); }).length;
+        var activeStores = state.stores.filter(function (s) { return s.is_active !== false; }).length;
+        var openTickets = state.tickets.filter(function (t) { return ["open", "abierto", "in_progress", "en_proceso"].indexOf(t.status || "open") !== -1; }).length;
+        var cards = [
+          { k: "Pedidos de hoy", v: String(ordersToday.length), d: active.length + " en curso ahora" },
+          { k: "Ventas de hoy (entregados)", v: money(salesToday), d: "Según el clon", yellow: true },
+          { k: "Pedidos en curso", v: String(active.length), d: "Pendientes a entregados" },
+          { k: "Repartidores en vivo", v: String(live), d: "Compartiendo ubicación ≤ 2 min" },
+          { k: "Restaurantes activos", v: String(activeStores), d: "de " + state.stores.length + " registrados" },
+          { k: "Tickets abiertos", v: String(openTickets), d: "Soporte por atender" }
+        ];
+        el("statsGrid").innerHTML = cards.map(function (c) {
+          return '<div class="stat-card"><div class="k">' + esc(c.k) + '</div><div class="v' + (c.yellow ? " yellow" : "") + '">' + esc(c.v) + '</div><div class="d">' + esc(c.d) + "</div></div>";
+        }).join("");
+
+        var list = el("activeOrdersList");
+        if (active.length === 0) {
+          list.innerHTML = '<div class="empty">No hay pedidos en curso en el clon.</div>';
+        } else {
+          list.innerHTML = active.slice(0, 8).map(function (o) {
+            var store = storeById(o.store_id);
+            var driver = profileById(o.driver_id);
+            return '<div class="item-row"><div class="item-main"><div class="item-title">' + orderCode(o.id) + " · " + esc(store ? (store.name || "Restaurante") : "Restaurante") + '</div><div class="item-sub">' + esc(o.delivery_address || "Sin dirección") + "<br>Repartidor: " + esc(driver ? nameOf(driver, "—") : "sin asignar") + " · " + fmtTime(o.created_at) + '</div></div><div class="item-side"><div style="font-weight:900">' + money(o.total_cents || 0) + "</div>" + statusPill(o.status) + "</div></div>";
+          }).join("");
+        }
+
+        var dl = el("driversNowList");
+        var driverProfiles = state.profiles.filter(function (p) { return p.role === "driver"; });
+        if (driverProfiles.length === 0) {
+          dl.innerHTML = '<div class="empty">No hay repartidores registrados en el clon.</div>';
+        } else {
+          dl.innerHTML = driverProfiles.map(function (p) {
+            var loc = locationByDriver(p.id);
+            var liveNow = loc ? isLiveLocation(loc, now) : false;
+            var right = !loc
+              ? '<span class="pill pill-gray">Sin ubicación</span>'
+              : liveNow
+                ? '<span class="pill pill-green">EN VIVO</span>'
+                : '<span class="pill pill-gray">Antigua · ' + esc(ageLabel(loc.updated_at, now)) + "</span>";
+            return '<div class="item-row"><div class="item-main"><div class="item-title">' + esc(nameOf(p, "Repartidor")) + '</div><div class="item-sub">' + esc(p.phone || "Sin teléfono") + "</div></div>" + right + "</div>";
+          }).join("");
+        }
+
+        el("miniChart").innerHTML = barChartSVG(salesByDay(7), false);
+        var links = [
+          ["pedidos", "Pedidos"], ["restaurantes", "Restaurantes"], ["repartidores", "Repartidores"], ["clientes", "Clientes"],
+          ["comisiones", "Comisiones"], ["pagos", "Pagos a repartidores"], ["modelo", "Modelo de reparto"], ["reportes", "Reportes"],
+          ["cupones", "Cupones"], ["soporte", "Soporte"], ["config", "Configuración"]
+        ];
+        el("quickLinks").innerHTML = links.map(function (l) {
+          return '<button class="btn" data-goto="' + l[0] + '">' + esc(l[1]) + "</button>";
+        }).join("");
+        renderBadges();
+        updateMap(false);
+      }
+
+      /* ---------- Render: Pedidos ---------- */
+      function renderOrders() {
+        sectionError("ordersError", state.errors.orders);
+        var filters = [["all", "Todos"]].concat(Object.keys(ORDER_STATUS_ES).map(function (k) { return [k, ORDER_STATUS_ES[k]]; }));
+        el("orderFilters").innerHTML = filters.map(function (f) {
+          var count = f[0] === "all" ? state.orders.length : state.orders.filter(function (o) { return o.status === f[0]; }).length;
+          return '<button class="chip' + (state.orderFilter === f[0] ? " active" : "") + '" data-order-filter="' + f[0] + '">' + esc(f[1]) + " · " + count + "</button>";
+        }).join("");
+        var rows = state.orderFilter === "all" ? state.orders : state.orders.filter(function (o) { return o.status === state.orderFilter; });
+        var box = el("ordersList");
+        if (rows.length === 0) {
+          box.innerHTML = '<div class="empty">No hay pedidos con este estado en el clon.</div>';
+          return;
+        }
+        box.innerHTML = rows.map(function (o) {
+          var store = storeById(o.store_id);
+          var customer = profileById(o.customer_id);
+          var driver = profileById(o.driver_id);
+          var isActive = ACTIVE_STATUSES.indexOf(o.status) !== -1;
+          var actions = isActive
+            ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-sm btn-yellow" data-force="delivered" data-order="' + o.id + '">Marcar entregado</button><button class="btn btn-sm btn-danger" data-force="cancelled" data-order="' + o.id + '">Cancelar pedido</button></div>'
+            : "";
+          return '<div class="card" style="padding:16px 20px"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap"><div class="item-main">' +
+            '<div class="item-title" style="font-size:16px">' + orderCode(o.id) + " · " + money(o.total_cents || 0) + "</div>" +
+            '<div class="item-sub">Restaurante: ' + esc(store ? (store.name || "—") : shortId(o.store_id)) + "<br>Cliente: " + esc(customer ? nameOf(customer, "—") : shortId(o.customer_id)) + "<br>Repartidor: " + esc(driver ? nameOf(driver, "—") : "sin asignar") + "<br>Entrega: " + esc(o.delivery_address || "—") + "<br>Pago: " + esc(payMethodEs(o.payment_method)) + " · " + fmtDateTime(o.created_at) + "</div>" + actions +
+            '</div><div class="item-side">' + statusPill(o.status) + "</div></div></div>";
+        }).join("");
+      }
+
+      /* ---------- Render: Restaurantes ---------- */
+      function renderStores() {
+        sectionError("storesError", state.errors.stores);
+        var box = el("storesList");
+        if (state.stores.length === 0) {
+          box.innerHTML = '<div class="empty">No hay restaurantes registrados en el clon.</div>';
+          return;
+        }
+        box.innerHTML = state.stores.map(function (s) {
+          var count = state.orders.filter(function (o) { return o.store_id === s.id; }).length;
+          var on = s.is_active !== false;
+          return '<div class="card" style="padding:16px 20px"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start"><div class="item-main">' +
+            '<div class="item-title" style="font-size:16px">' + esc(s.name || "Restaurante sin nombre") + "</div>" +
+            '<div class="item-sub">' + esc([s.cuisine, s.category].filter(Boolean).join(" · ") || "Sin categoría") + "<br>" + esc(s.address || "Sin dirección") + "<br>" + count + " pedido(s) en el clon · Registrado " + fmtDateTime(s.created_at) + "</div></div>" +
+            '<button class="switch' + (on ? " on" : "") + '" data-store-toggle="' + s.id + '" data-on="' + (on ? "1" : "0") + '">' + (on ? "ACTIVO" : "INACTIVO") + "</button></div></div>";
+        }).join("");
+      }
+
+      /* ---------- Render: Repartidores ---------- */
+      function renderDrivers() {
+        sectionError("driversError", state.errors.profiles || state.errors.locations);
+        var box = el("driversList");
+        var drivers = state.profiles.filter(function (p) { return p.role === "driver"; });
+        if (drivers.length === 0) {
+          box.innerHTML = '<div class="empty">No hay repartidores registrados en el clon.</div>';
+          return;
+        }
+        var now = Date.now();
+        var weekly = driverWeeklyTotals();
+        box.innerHTML = drivers.map(function (p) {
+          var loc = locationByDriver(p.id);
+          var delivered = state.orders.filter(function (o) { return o.driver_id === p.id && o.status === "delivered"; }).length;
+          var myWeeks = weekly.filter(function (w) { return w.driverId === p.id; });
+          var totalPaid = myWeeks.reduce(function (a, w) { return a + (w.totalDollars || 0); }, 0);
+          var statusHtml = !loc
+            ? '<span class="pill pill-gray">Sin ubicación registrada</span>'
+            : isLiveLocation(loc, now)
+              ? '<span class="pill pill-green">EN VIVO · en turno</span>'
+              : '<span class="pill pill-gray">Ubicación antigua · ' + esc(ageLabel(loc.updated_at, now)) + "</span>";
+          return '<div class="card" style="padding:16px 20px"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start"><div class="item-main">' +
+            '<div class="item-title" style="font-size:16px">' + esc(nameOf(p, "Repartidor")) + "</div>" +
+            '<div class="item-sub">Teléfono: ' + esc(p.phone || "—") + "<br>Entregas completadas: " + delivered + " · Pagos acumulados (mínimo por pedido): " + moneyDollars(totalPaid) + "<br>Registrado " + fmtDateTime(p.created_at) + "</div>" +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-sm" data-approval="aprobado" data-driver="' + p.id + '">Aprobar repartidor</button><button class="btn btn-sm btn-danger" data-approval="rechazado" data-driver="' + p.id + '">Rechazar</button></div>' +
+            '<div class="item-sub" style="margin-top:6px">La aprobación escribe en el clon; si el clon la rechaza, verás su respuesta exacta.</div></div>' +
+            '<div class="item-side">' + statusHtml + "</div></div></div>";
+        }).join("");
+      }
+
+      /* ---------- Render: Clientes ---------- */
+      function renderCustomers() {
+        sectionError("customersError", state.errors.profiles);
+        var customers = state.profiles.filter(function (p) { return p.role === "customer"; });
+        var box = el("customersList");
+        if (customers.length === 0) {
+          box.innerHTML = '<div class="empty">No hay clientes registrados en el clon.</div>';
+          return;
+        }
+        box.innerHTML = customers.map(function (p) {
+          var count = state.orders.filter(function (o) { return o.customer_id === p.id; }).length;
+          return '<div class="item-row"><div class="item-main"><div class="item-title">' + esc(nameOf(p, "Cliente")) + '</div><div class="item-sub">' + esc(p.phone || "Sin teléfono") + " · Registrado " + fmtDateTime(p.created_at) + '</div></div><div class="item-side"><span class="pill pill-gray">' + count + " pedido(s)</span></div></div>";
+        }).join("");
+      }
+
+      /* ---------- Render: Comisiones ---------- */
+      function renderCommissions() {
+        sectionError("commError", state.errors.orders);
+        sectionError("txError", state.errors.transactions);
+        var periods = [["today", "Hoy"], ["7d", "Últimos 7 días"], ["30d", "Últimos 30 días"], ["all", "Todo"]];
+        el("periodChips").innerHTML = periods.map(function (p) {
+          return '<button class="chip' + (state.period === p[0] ? " active" : "") + '" data-period="' + p[0] + '">' + p[1] + "</button>";
+        }).join("");
+        var t = periodTotals(state.period);
+        var cards = [
+          { k: "Vendido (entregados)", v: money(t.soldCents), yellow: true },
+          { k: "Pedidos entregados", v: String(t.deliveredCount) },
+          { k: "Comisión RapiQo" + (t.pct == null ? "" : " (" + t.pct + "%)"), v: t.commissionCents == null ? "Sin configurar" : money(t.commissionCents) },
+          { k: "Neto restaurantes", v: t.netCents == null ? "—" : money(t.netCents) }
+        ];
+        el("commStats").innerHTML = cards.map(function (c) {
+          return '<div class="stat-card"><div class="k">' + esc(c.k) + '</div><div class="v' + (c.yellow ? " yellow" : "") + '" style="font-size:23px">' + esc(c.v) + "</div></div>";
+        }).join("");
+        var body = el("txBody");
+        if (state.transactions.length === 0) {
+          body.innerHTML = '<tr><td colspan="6" class="muted">No hay transacciones registradas en el clon.</td></tr>';
+          return;
+        }
+        body.innerHTML = state.transactions.map(function (tx) {
+          return "<tr><td>" + fmtDateTime(tx.created_at) + "</td><td>" + esc(tx.type || "—") + "</td><td>" + (tx.order_id ? orderCode(tx.order_id) : "—") + "</td><td>" + esc(payMethodEs(tx.payment_method)) + "</td><td>" + esc(tx.status || "—") + '</td><td class="num" style="font-weight:800">' + moneyDollars(tx.amount || 0) + "</td></tr>";
+        }).join("");
+      }
+
+      /* ---------- Render: Pagos ---------- */
+      function renderPayments() {
+        sectionError("payError", state.errors.orders);
+        var weekly = driverWeeklyTotals();
+        var body = el("payWeekBody");
+        if (weekly.length === 0) {
+          body.innerHTML = '<tr><td colspan="5" class="muted">Todavía no hay entregas completadas con repartidor asignado en el clon.</td></tr>';
+        } else {
+          body.innerHTML = weekly.map(function (w) {
+            var prof = profileById(w.driverId);
+            return "<tr><td style=\"font-weight:700\">" + esc(nameOf(prof, "Repartidor " + shortId(w.driverId))) + "</td><td>" + esc(weekLabel(w.weekKey)) + '</td><td class="num">' + w.deliveries + '</td><td class="num" style="font-weight:800">' + (w.totalDollars == null ? "—" : moneyDollars(w.totalDollars)) + "</td><td>" + (w.hasPending ? '<span class="pill pill-orange">Pago final por calcular</span>' : '<span class="pill pill-green">Calculado</span>') + "</td></tr>";
+          }).join("");
+        }
+        var delivered = state.orders.filter(function (o) { return o.status === "delivered"; });
+        var list = el("payDeliveriesList");
+        if (delivered.length === 0) {
+          list.innerHTML = '<div class="empty">No hay pedidos entregados en el clon.</div>';
+          return;
+        }
+        list.innerHTML = delivered.map(function (o) {
+          var driver = profileById(o.driver_id);
+          var pay = computeDeliveryPay();
+          return '<div class="item-row"><div class="item-main"><div class="item-title">' + orderCode(o.id) + " · " + esc(driver ? nameOf(driver, "—") : "Sin repartidor") + '</div><div class="item-sub">Entregado · pedido de ' + money(o.total_cents || 0) + " · " + fmtDateTime(o.created_at) + '<br>Pago final por calcular al registrar distancia y tiempo</div></div><div class="item-side"><div style="font-weight:900">' + (pay.amountDollars == null ? "—" : moneyDollars(pay.amountDollars)) + '</div><span class="pill pill-orange">Mínimo por pedido</span></div></div>';
+        }).join("");
+      }
+
+      /* ---------- Render: Modelo de reparto ---------- */
+      function settingRowHtml(item) {
+        var raw = state.settings[item.key];
+        var shown = raw == null ? "" : raw;
+        return '<div class="setting-row"><div><h3>' + esc(item.label) + '</h3><div class="desc">' + esc(item.desc) + (raw == null ? ' <b style="color:var(--orange)">Sin configurar en el clon.</b>' : "") + '</div></div>' +
+          '<div class="field"><label for="set-' + item.key + '">Valor</label><input class="inline-input" id="set-' + item.key + '" type="number" step="0.01" min="0" value="' + esc(shown) + '" placeholder="Sin configurar" /></div>' +
+          '<button class="btn btn-yellow" data-save-setting="' + item.key + '">Guardar</button></div>';
+      }
+      function renderModel() {
+        sectionError("modelError", state.errors.settings);
+        var s = repartoSettings();
+        el("ruleCommission").textContent = s.commissionPercent == null ? "Sin configurar" : s.commissionPercent + "%";
+        el("ruleRestaurant").textContent = s.commissionPercent == null ? "—" : (100 - s.commissionPercent) + "% del pedido, sin cargos ocultos";
+        el("repartoSettings").innerHTML = REPARTO_KEYS.map(settingRowHtml).join("");
+      }
+
+      /* ---------- Render: Reportes ---------- */
+      function renderReports() {
+        sectionError("reportsError", state.errors.orders);
+        el("salesChart").innerHTML = barChartSVG(salesByDay(14), true);
+        var counts = {};
+        Object.keys(ORDER_STATUS_ES).forEach(function (k) { counts[k] = 0; });
+        state.orders.forEach(function (o) { if (counts[o.status] != null) counts[o.status] += 1; });
+        var max = Math.max.apply(null, Object.keys(counts).map(function (k) { return counts[k]; }).concat([0]));
+        el("statusChart").innerHTML = Object.keys(ORDER_STATUS_ES).map(function (k) {
+          var pct = max > 0 ? Math.round((counts[k] / max) * 100) : 0;
+          return '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px"><span style="font-weight:700">' + esc(ORDER_STATUS_ES[k]) + '</span><span class="muted">' + counts[k] + '</span></div><div style="height:12px;background:#232323;border-radius:6px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:var(--yellow);border-radius:6px"></div></div></div>';
+        }).join("");
+        var byStore = {};
+        state.orders.forEach(function (o) {
+          if (!byStore[o.store_id]) byStore[o.store_id] = { orders: 0, sales: 0 };
+          byStore[o.store_id].orders += 1;
+          if (o.status === "delivered") byStore[o.store_id].sales += o.total_cents || 0;
+        });
+        var top = Object.keys(byStore).map(function (id) { return { id: id, orders: byStore[id].orders, sales: byStore[id].sales }; })
+          .sort(function (a, b) { return b.orders - a.orders; }).slice(0, 8);
+        var box = el("topStoresList");
+        if (top.length === 0) {
+          box.innerHTML = '<div class="empty">Sin pedidos todavía en el clon.</div>';
+        } else {
+          box.innerHTML = top.map(function (t) {
+            var s = storeById(t.id);
+            return '<div class="item-row"><div class="item-main"><div class="item-title">' + esc(s ? (s.name || "Restaurante") : shortId(t.id)) + '</div><div class="item-sub">' + t.orders + ' pedido(s)</div></div><div class="item-side" style="font-weight:900">' + money(t.sales) + ' <span class="muted" style="font-weight:600;font-size:12.5px">entregado</span></div></div>';
+          }).join("");
+        }
+      }
+
+      /* ---------- Render: Cupones ---------- */
+      function renderCoupons() {
+        sectionError("couponError", state.errors.coupons);
+        var box = el("couponsList");
+        if (state.coupons.length === 0) {
+          box.innerHTML = '<div class="empty">No hay cupones creados en el clon. Crea el primero con el formulario de arriba.</div>';
+          return;
+        }
+        box.innerHTML = state.coupons.map(function (c) {
+          var value = c.discount_type === "percent" ? (c.discount_value + "%") : moneyDollars(c.discount_value || 0);
+          var validity = [];
+          if (c.valid_from) validity.push("desde " + fmtDateTime(c.valid_from));
+          if (c.valid_until) validity.push("hasta " + fmtDateTime(c.valid_until));
+          var on = c.is_active !== false;
+          return '<div class="card" style="padding:16px 20px"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start"><div class="item-main">' +
+            '<div class="item-title" style="font-size:16px">' + esc(c.code || "—") + ' <span style="color:var(--yellow)">' + esc(value) + " de descuento</span></div>" +
+            '<div class="item-sub">' + esc(c.description || "Sin descripción") + "<br>Usos: " + (c.used_count || 0) + (c.max_uses ? " de " + c.max_uses : " (sin límite)") + (validity.length ? "<br>Vigencia: " + esc(validity.join(" · ")) : "") + "<br>Creado " + fmtDateTime(c.created_at) + "</div></div>" +
+            '<button class="switch' + (on ? " on" : "") + '" data-coupon-toggle="' + c.id + '" data-on="' + (on ? "1" : "0") + '">' + (on ? "ACTIVO" : "INACTIVO") + "</button></div></div>";
+        }).join("");
+      }
+
+      /* ---------- Render: Soporte ---------- */
+      var TICKET_GROUPS = [
+        ["all", "Todos"],
+        ["open", "Abiertos"],
+        ["in_progress", "En proceso"],
+        ["resolved", "Resueltos"],
+        ["closed", "Cerrados"]
+      ];
+      var TICKET_GROUP_STATUSES = {
+        open: ["open", "abierto"], in_progress: ["in_progress", "en_proceso"],
+        resolved: ["resolved", "resuelto"], closed: ["closed", "cerrado"]
+      };
+      function renderTickets() {
+        sectionError("ticketError", state.errors.tickets);
+        el("ticketFilters").innerHTML = TICKET_GROUPS.map(function (g) {
+          var count = g[0] === "all" ? state.tickets.length : state.tickets.filter(function (t) { return TICKET_GROUP_STATUSES[g[0]].indexOf(t.status || "open") !== -1; }).length;
+          return '<button class="chip' + (state.ticketFilter === g[0] ? " active" : "") + '" data-ticket-filter="' + g[0] + '">' + g[1] + " · " + count + "</button>";
+        }).join("");
+        var rows = state.ticketFilter === "all" ? state.tickets : state.tickets.filter(function (t) { return TICKET_GROUP_STATUSES[state.ticketFilter].indexOf(t.status || "open") !== -1; });
+        var box = el("ticketsList");
+        if (rows.length === 0) {
+          box.innerHTML = '<div class="empty">No hay tickets en este grupo.</div>';
+          return;
+        }
+        box.innerHTML = rows.map(function (t) {
+          var user = profileById(t.user_id);
+          var pr = String(t.priority || "").toLowerCase();
+          var prPill = pr === "alta" || pr === "high" ? '<span class="pill pill-red">Prioridad alta</span>'
+            : pr === "media" || pr === "medium" ? '<span class="pill pill-orange">Prioridad media</span>'
+            : pr === "baja" || pr === "low" ? '<span class="pill pill-gray">Prioridad baja</span>' : "";
+          var cur = t.status || "open";
+          var opts = ["open", "in_progress", "resolved", "closed"].map(function (s) {
+            var selected = (cur === s || TICKET_STATUS_ES[cur] === TICKET_STATUS_ES[s] && ["abierto", "en_proceso", "resuelto", "cerrado"].indexOf(cur) !== -1) ? " selected" : "";
+            return '<option value="' + s + '"' + selected + ">" + TICKET_STATUS_ES[s] + "</option>";
+          }).join("");
+          return '<div class="card" style="padding:16px 20px"><div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start"><div class="item-main" style="flex:1 1 320px">' +
+            '<div class="item-title" style="font-size:15.5px">' + esc(t.subject || "Sin asunto") + "</div>" +
+            '<div class="item-sub">' + esc(t.message || "") + "<br>De: " + esc(user ? nameOf(user, "—") + " (" + roleEs(user.role) + ")" : shortId(t.user_id)) + (t.order_id ? " · Pedido " + orderCode(t.order_id) : "") + "<br>" + fmtDateTime(t.created_at) + "</div></div>" +
+            '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">' + prPill +
+            '<select class="inline-input" style="width:170px;min-height:38px" data-ticket-status="' + t.id + '" aria-label="Estado del ticket">' + opts + "</select>" +
+            '<span class="pill pill-gray">' + esc(ticketStatusEs(cur)) + "</span></div></div></div>";
+        }).join("");
+      }
+
+      /* ---------- Render: Configuración ---------- */
+      function renderConfig() {
+        el("cfgRef").textContent = CLONE_PROJECT_REF;
+        el("cfgUrl").textContent = SUPABASE_URL;
+        el("cfgGuard").textContent = IS_CLONE_URL ? "Activa · la app solo arranca contra el clon" : "FALLÓ";
+        var rows = state.settingsRows || [];
+        var box = el("allSettings");
+        if (rows.length === 0) {
+          box.innerHTML = '<div class="empty">El clon no devolvió ajustes (revisa el error de arriba si lo hay).</div>';
+          sectionError("modelError", state.errors.settings);
+          return;
+        }
+        box.innerHTML = rows.map(function (r) {
+          return '<div class="setting-row"><div><h3 class="mono" style="font-size:14px">' + esc(r.key) + '</h3><div class="desc">Actualizado ' + fmtDateTime(r.updated_at) + '</div></div>' +
+            '<div class="field"><label for="cfg-' + esc(r.key) + '">Valor</label><input class="inline-input" id="cfg-' + esc(r.key) + '" type="text" value="' + esc(r.value == null ? "" : r.value) + '" /></div>' +
+            '<button class="btn" data-save-setting="' + esc(r.key) + '" data-from="cfg">Guardar</button></div>';
+        }).join("");
+      }
+
+      function renderAll() {
+        renderPanel();
+        renderOrders();
+        renderStores();
+        renderDrivers();
+        renderCustomers();
+        renderCommissions();
+        renderPayments();
+        renderModel();
+        renderReports();
+        renderCoupons();
+        renderTickets();
+        renderConfig();
+      }
+
+      /* ---------- Navegación ---------- */
+      function switchView(name) {
+        var views = document.querySelectorAll(".view");
+        for (var i = 0; i < views.length; i++) views[i].classList.toggle("on", views[i].id === "view-" + name);
+        var btns = document.querySelectorAll("#sideNav .nav-btn");
+        for (var j = 0; j < btns.length; j++) btns[j].classList.toggle("active", btns[j].getAttribute("data-view") === name);
+        window.scrollTo(0, 0);
+        if (name === "panel") {
+          initMap();
+          setTimeout(function () { if (state.map) state.map.invalidateSize(); }, 80);
+        }
+      }
+
+      /* ---------- Modal de confirmación (en página) ---------- */
+      var modalAction = null;
+      function openModal(title, body, confirmLabel, action) {
+        el("modalTitle").textContent = title;
+        el("modalBody").textContent = body;
+        el("modalConfirm").textContent = confirmLabel;
+        el("modalError").hidden = true;
+        modalAction = action;
+        el("modalWrap").classList.add("on");
+      }
+      function closeModal() { el("modalWrap").classList.remove("on"); modalAction = null; }
+      el("modalCancel").addEventListener("click", closeModal);
+      el("modalWrap").addEventListener("click", function (e) { if (e.target === el("modalWrap")) closeModal(); });
+      el("modalConfirm").addEventListener("click", function () {
+        if (!modalAction) return;
+        var action = modalAction;
+        var btn = el("modalConfirm");
+        btn.disabled = true;
+        action().then(function () {
+          btn.disabled = false;
+          closeModal();
+        }, function (err) {
+          btn.disabled = false;
+          var box = el("modalError");
+          box.hidden = false;
+          box.textContent = friendlyError(err);
+        });
+      });
+
+      /* ---------- Acciones contra el clon ---------- */
+      function runAndRefresh(promise, okMsg, after) {
+        return promise.then(function (res) {
+          if (res && res.error) throw res.error;
+          toast(okMsg, false);
+          return loadAll().then(after || function () {});
+        }).catch(function (err) {
+          toast(friendlyError(err), true);
+          throw err;
+        });
+      }
+      function forceOrder(orderId, status) {
+        var o = null;
+        state.orders.forEach(function (x) { if (x.id === orderId) o = x; });
+        var label = status === "delivered" ? "marcar como ENTREGADO" : "CANCELAR";
+        openModal(
+          status === "delivered" ? "Marcar pedido entregado" : "Cancelar pedido",
+          "Vas a " + label + " el pedido " + (o ? orderCode(o.id) : "") + " en el clon de pruebas. Esta acción la ejecuta tu sesión de administrador y queda registrada en el clon.",
+          status === "delivered" ? "Sí, marcar entregado" : "Sí, cancelar pedido",
+          function () {
+            return supabase.from("orders").update({ status: status }).eq("id", orderId).select("id").then(function (res) {
+              if (res.error) throw res.error;
+              if (!res.data || res.data.length === 0) throw new Error("El clon no devolvió el pedido actualizado: la política de seguridad no permitió el cambio.");
+              toast("Pedido " + orderCode(orderId) + " actualizado en el clon.", false);
+              return loadAll();
+            });
+          }
+        );
+      }
+      function saveSetting(key, inputId) {
+        var input = el(inputId);
+        if (!input) return;
+        var value = input.value.trim();
+        if (value === "") { toast("Escribe un valor antes de guardar.", true); return; }
+        if (REPARTO_KEYS.some(function (k) { return k.key === key; }) && isNaN(parseFloat(value))) {
+          toast("El valor de " + key + " debe ser un número.", true);
+          return;
+        }
+        supabase.from("app_settings").upsert({ key: key, value: value }, { onConflict: "key" }).then(function (res) {
+          if (res.error) { toast(friendlyError(res.error), true); return; }
+          state.settings[key] = value;
+          toast("Ajuste «" + key + "» guardado en el clon: " + value, false);
+          renderModel(); renderConfig(); renderCommissions(); renderPayments();
+        }, function (err) { toast(friendlyError(err), true); });
+      }
+
+      /* ---------- Delegación de eventos ---------- */
+      document.addEventListener("click", function (e) {
+        var t = e.target;
+        function closest(sel) { return t.closest ? t.closest(sel) : null; }
+        var nav = closest("[data-view]");
+        if (nav) { switchView(nav.getAttribute("data-view")); return; }
+        var go = closest("[data-goto]");
+        if (go) { switchView(go.getAttribute("data-goto")); return; }
+        if (closest("[data-refresh]") || t === el("refreshBtn")) { loadAll().then(function () { toast("Datos actualizados desde el clon.", false); }); return; }
+        var f = closest("[data-force]");
+        if (f) { forceOrder(f.getAttribute("data-order"), f.getAttribute("data-force")); return; }
+        var st = closest("[data-store-toggle]");
+        if (st) {
+          var newVal = st.getAttribute("data-on") !== "1";
+          st.disabled = true;
+          supabase.from("stores").update({ is_active: newVal }).eq("id", st.getAttribute("data-store-toggle")).then(function (res) {
+            st.disabled = false;
+            if (res.error) { toast(friendlyError(res.error), true); return; }
+            toast(newVal ? "Restaurante activado en el clon." : "Restaurante desactivado en el clon.", false);
+            loadAll();
+          }, function (err) { st.disabled = false; toast(friendlyError(err), true); });
+          return;
+        }
+        var ct = closest("[data-coupon-toggle]");
+        if (ct) {
+          var nv = ct.getAttribute("data-on") !== "1";
+          ct.disabled = true;
+          supabase.from("coupons").update({ is_active: nv }).eq("id", ct.getAttribute("data-coupon-toggle")).then(function (res) {
+            ct.disabled = false;
+            if (res.error) { toast(friendlyError(res.error), true); return; }
+            toast(nv ? "Cupón activado." : "Cupón desactivado.", false);
+            loadCoupons().then(renderCoupons);
+          }, function (err) { ct.disabled = false; toast(friendlyError(err), true); });
+          return;
+        }
+        var ap = closest("[data-approval]");
+        if (ap) {
+          var decision = ap.getAttribute("data-approval");
+          var driverId = ap.getAttribute("data-driver");
+          var prof = profileById(driverId);
+          openModal(
+            decision === "aprobado" ? "Aprobar repartidor" : "Rechazar repartidor",
+            "Se intentará guardar la decisión («" + decision + "») para " + (prof ? nameOf(prof, "el repartidor") : "el repartidor") + " en el clon. Si el clon rechaza la operación, verás su respuesta exacta, sin forzar nada.",
+            decision === "aprobado" ? "Sí, aprobar" : "Sí, rechazar",
+            function () {
+              return supabase.from("profiles").update({ approval_status: decision }).eq("id", driverId).then(function (res) {
+                if (res.error) throw res.error;
+                toast("Decisión guardada en el clon.", false);
+                return loadAll();
+              });
+            }
+          );
+          return;
+        }
+        var sv = closest("[data-save-setting]");
+        if (sv) {
+          var key = sv.getAttribute("data-save-setting");
+          var from = sv.getAttribute("data-from");
+          saveSetting(key, (from === "cfg" ? "cfg-" : "set-") + key);
+          return;
+        }
+        var of = closest("[data-order-filter]");
+        if (of) { state.orderFilter = of.getAttribute("data-order-filter"); renderOrders(); return; }
+        var tf = closest("[data-ticket-filter]");
+        if (tf) { state.ticketFilter = tf.getAttribute("data-ticket-filter"); renderTickets(); return; }
+        var pc = closest("[data-period]");
+        if (pc) { state.period = pc.getAttribute("data-period"); renderCommissions(); return; }
+      });
+      document.addEventListener("change", function (e) {
+        var sel = e.target;
+        if (sel && sel.getAttribute && sel.getAttribute("data-ticket-status")) {
+          var id = sel.getAttribute("data-ticket-status");
+          var value = sel.value;
+          supabase.from("support_tickets").update({ status: value }).eq("id", id).then(function (res) {
+            if (res.error) { toast(friendlyError(res.error), true); renderTickets(); return; }
+            state.tickets.forEach(function (tk) { if (tk.id === id) tk.status = value; });
+            toast("Ticket actualizado: " + ticketStatusEs(value) + ".", false);
+            renderTickets(); renderBadges();
+          }, function (err) { toast(friendlyError(err), true); });
+        }
+      });
+
+      /* ---------- Formulario de cupones ---------- */
+      el("couponForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var code = el("cpCode").value.trim().toUpperCase();
+        var value = parseFloat(el("cpValue").value);
+        if (!code || isNaN(value)) { toast("Completa el código y un valor numérico.", true); return; }
+        var payload = {
+          code: code,
+          description: el("cpDesc").value.trim() || null,
+          discount_type: el("cpType").value,
+          discount_value: value,
+          is_active: true,
+          valid_from: el("cpFrom").value || null,
+          valid_until: el("cpUntil").value || null
+        };
+        supabase.from("coupons").insert(payload).then(function (res) {
+          if (res.error) { toast(friendlyError(res.error), true); return; }
+          toast("Cupón " + code + " creado en el clon.", false);
+          el("couponForm").reset();
+          loadCoupons().then(renderCoupons);
+        }, function (err) { toast(friendlyError(err), true); });
+      });
+
+      /* ---------- Autenticación: solo rol admin, sin registro ---------- */
+      function showLogin(msg) {
+        el("appView").classList.remove("on");
+        el("loginView").style.display = "flex";
+        if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+        var box = el("loginError");
+        if (msg) { box.hidden = false; box.textContent = msg; } else { box.hidden = true; }
+      }
+      function fetchMyProfile(userId) {
+        return supabase.from("profiles").select("id, full_name, phone, role, created_at").eq("id", userId).maybeSingle()
+          .then(function (res) {
+            if (res.error) throw res.error;
+            return res.data;
+          });
+      }
+      function enterApp(session) {
+        return fetchMyProfile(session.user.id).then(function (profile) {
+          if (!profile) {
+            return supabase.auth.signOut().then(function () {
+              showLogin("Tu cuenta entró, pero el clon no tiene un perfil asociado. Sin perfil no se puede verificar el rol.");
+            });
+          }
+          if (profile.role !== "admin") {
+            var rol = profile.role;
+            return supabase.auth.signOut().then(function () {
+              showLogin("La cuenta que entró tiene el rol «" + roleEs(rol) + "», no de administrador. Esta aplicación es solo para administradores; la sesión se cerró.");
+            });
+          }
+          state.user = session.user;
+          state.profile = profile;
+          el("adminName").textContent = profile.full_name || "Administrador";
+          el("adminEmail").textContent = session.user.email || "";
+          el("loginView").style.display = "none";
+          el("appView").classList.add("on");
+          el("loginError").hidden = true;
+          return loadAll().then(function () {
+            initMap();
+            if (state.pollTimer) clearInterval(state.pollTimer);
+            state.pollTimer = setInterval(function () {
+              if (el("appView").classList.contains("on")) loadLive();
+            }, 15000);
+          });
+        });
+      }
+      el("loginForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!supabase) return;
+        var btn = el("loginBtn");
+        btn.disabled = true;
+        btn.textContent = "Entrando…";
+        el("loginError").hidden = true;
+        supabase.auth.signInWithPassword({
+          email: el("loginEmail").value.trim(),
+          password: el("loginPassword").value
+        }).then(function (res) {
+          btn.disabled = false;
+          btn.textContent = "Entrar al panel";
+          if (res.error) {
+            var box = el("loginError");
+            box.hidden = false;
+            box.textContent = friendlyError(res.error);
+            return;
+          }
+          enterApp(res.data.session).catch(function (err) {
+            var box = el("loginError");
+            box.hidden = false;
+            box.textContent = friendlyError(err);
+          });
+        }, function (err) {
+          btn.disabled = false;
+          btn.textContent = "Entrar al panel";
+          var box = el("loginError");
+          box.hidden = false;
+          box.textContent = friendlyError(err);
+        });
+      });
+      el("logoutBtn").addEventListener("click", function () {
+        if (!supabase) return;
+        supabase.auth.signOut().then(function () {
+          state.user = null; state.profile = null;
+          showLogin(null);
+        });
+      });
+
+      /* ---------- Arranque ---------- */
+      el("cfgRef").textContent = CLONE_PROJECT_REF;
+      el("cfgUrl").textContent = SUPABASE_URL;
+      el("cfgGuard").textContent = IS_CLONE_URL ? "Activa · la app solo arranca contra el clon" : "FALLÓ";
+      if (bootError) {
+        var box = el("loginError");
+        box.hidden = false;
+        box.textContent = bootError;
+        el("loginBtn").disabled = true;
+      } else {
+        supabase.auth.getSession().then(function (res) {
+          var session = res.data && res.data.session;
+          if (session) {
+            enterApp(session).catch(function () { showLogin(null); });
+          }
+        });
+        supabase.auth.onAuthStateChange(function (event) {
+          if (event === "SIGNED_OUT") {
+            state.user = null; state.profile = null;
+            if (el("appView").classList.contains("on")) showLogin(null);
+          }
+        });
+      }
+</script>
+  </body>
+</html>
